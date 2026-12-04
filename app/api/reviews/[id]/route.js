@@ -7,6 +7,7 @@ import { getUserRole, hasRole, ROLE } from "../../../../lib/auth/roles";
 import { LIMITS, lengthError } from "../../../../lib/validate";
 import { checkRateLimit, retryAfterSeconds } from "../../../../lib/ratelimit";
 import { BODY_LIMITS, readJsonBody } from "../../../../lib/requestBody";
+import { pingDiscussionIfIndexable } from "../../../../lib/seo/indexnow";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -98,6 +99,9 @@ export async function PATCH(request, { params }) {
     console.error("reviews update failed:", error.message);
     return NextResponse.json({ error: "Could not save your edit." }, { status: 500 });
   }
+
+  // An edited experience changes the thread page. Same gate as a new post.
+  await pingDiscussionIfIndexable(supabase, data?.topic_slug);
 
   return NextResponse.json({ review: publicPost(data, userId) });
 }

@@ -6,8 +6,7 @@ import { getClerkUser, getPreferredUserName } from "../../../lib/auth/clerk";
 import { topicSlug } from "../../../lib/slug";
 import { LIMITS, lengthError } from "../../../lib/validate";
 import { checkRateLimit, retryAfterSeconds } from "../../../lib/ratelimit";
-import { pingIndexNow } from "../../../lib/seo/indexnow";
-import { isDiscussionIndexable } from "../../../lib/seo/indexable";
+import { pingDiscussionIfIndexable } from "../../../lib/seo/indexnow";
 import { publicPost } from "../../../lib/publicPosts";
 import { BODY_LIMITS, readJsonBody } from "../../../lib/requestBody";
 import { logDbError } from "../../../lib/dbError";
@@ -214,27 +213,9 @@ export async function POST(request) {
     }
 
     // Tell Bing and Yandex the thread changed, rather than waiting to be
-    // crawled. Not awaited: a slow endpoint must never delay or fail a post.
-    //
-    // Only once the thread clears the indexation gate — submitting a page we
-    // are simultaneously telling crawlers to ignore is a contradictory signal,
-    // and burns goodwill on a protocol that costs nothing to use well.
-    try {
-      const { data: thread } = await supabase
-        .from("reviews")
-        .select("topic, title, summary")
-        .eq("topic_slug", slug)
-        // Experiences only: a thread holding nothing but an unanswered question
-        // has nothing to read yet, and submitting it would contradict the
-        // noindex it carries.
-        .eq("kind", "experience");
-
-      if (thread && isDiscussionIndexable(thread)) {
-        pingIndexNow([`/discussions/${slug}`, "/discussions", "/"]);
-      }
-    } catch {
-      // Never block a publish on a search-engine ping.
-    }
+    // crawled. Awaited (capped at a few seconds) so Vercel doesn't drop it,
+    // and only once the thread clears the indexation gate.
+    await pingDiscussionIfIndexable(supabase, slug, ["/discussions", "/"]);
 
     return NextResponse.json({ review: publicPost(review, userId) });
   } catch (error) {

@@ -108,7 +108,7 @@ export async function POST(request, { params }) {
     // A newly published article is the case IndexNow exists for. Gated the same
     // way the sitemap is, so we never submit a page tagged noindex.
     if (isFeaturedIndexable(data) && !data?.link_url) {
-      pingIndexNow([`/featured/${data.slug || data.id}`, "/featured", "/"]);
+      await pingIndexNow([`/featured/${data.slug || data.id}`, "/featured", "/"]);
     }
   }
 

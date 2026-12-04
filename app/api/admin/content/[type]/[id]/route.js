@@ -120,7 +120,7 @@ export async function PUT(request, { params }) {
     // An edited article is a changed page — worth re-submitting, and the reason
     // featured_stories.updated_at exists. Same gate as everywhere else.
     if (isFeaturedIndexable(data) && !data?.link_url) {
-      pingIndexNow([`/featured/${data.slug || data.id}`, "/featured"]);
+      await pingIndexNow([`/featured/${data.slug || data.id}`, "/featured"]);
     }
   }
 
