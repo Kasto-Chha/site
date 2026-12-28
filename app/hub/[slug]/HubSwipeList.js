@@ -255,9 +255,6 @@ export default function HubSwipeList({ actions, slug, code }) {
               {...extra}
             >
               <span className="hub-scene" aria-hidden="true">
-                <b className="hub-bd hub-b1" />
-                <b className="hub-bd hub-b2" />
-                <b className="hub-bd hub-b3" />
                 <svg className="hub-mo" viewBox="0 0 60 44">{SCENES[action.key]}</svg>
               </span>
               <span className="hub-txt">
