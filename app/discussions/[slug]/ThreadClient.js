@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import BusinessQuestions from "./BusinessQuestions";
 import GoogleCopyCard from "./GoogleCopyCard";
+import { cameFromHub, thanksPath } from "../../../lib/sync/hubArrival";
 import { revealWhenPresent } from "../../../lib/revealNew";
 import { newPostByOpener } from "../../../lib/publicPosts";
 import TopicThread from "../../components/TopicThread";
@@ -80,6 +81,11 @@ export default function ThreadClient({ reviews = [], threadSlug, myVotes = {}, d
       if (data?.review) {
         // It comes back without any account id and marked as the viewer's own; whether it is the opener's follows from the thread.
         setItems((prev) => [{ ...data.review, by_op: newPostByOpener(prev) }, ...prev]);
+      }
+      // Someone who came from the QR hub goes on to its thank-you page. Everyone else sees what they always saw.
+      if (businessSlug && cameFromHub(window.location.search)) {
+        window.location.assign(thanksPath(businessSlug));
+        return { ok: true };
       }
       // The Google card, when there is one, repeats the words just posted and holds the next step, so it is what to bring
       // into view; otherwise the new post itself.

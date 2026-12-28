@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 
 import NoteForm from "./NoteForm";
+import HubHeader from "../HubHeader";
 import { getMerchantBySlug } from "../../../../lib/sync/merchants";
 import { hubFacts } from "../../../../lib/sync/hub";
 import "../hub.css";
@@ -26,26 +27,15 @@ export default async function NotePage({ params }) {
 
   return (
     <main className="hub">
-      <header className="hub-bar">
-        <a className="hub-logo" href="/" aria-label="KastoChha">
-          <span className="r">Kasto</span>
-          <span className="b">Chha</span>
-          <span className="r">?</span>
-        </a>
-      </header>
-      <section>
-        <a className="hub-back" href={`/hub/${merchant.slug}`}>&larr; Back</a>
-        <p className="hub-you">A private note to</p>
-        <h1 className="hub-name">{facts.name}</h1>
-        <p className="hub-sub">
-          {facts.kindName} · {facts.area}
-        </p>
+      <HubHeader name={facts.name} kindName={facts.kindName} area={facts.area} />
+      <section className="hub-sheet">
+        <a className="hub-back" href={`/hub/${merchant.slug}`}>&lsaquo; Back</a>
+        <h2 className="hub-title">Private Note</h2>
         <NoteForm slug={merchant.slug} name={facts.name} />
+        <footer className="hub-foot hub-foot-low">
+          <strong>Powered by KastoChha Sync</strong>
+        </footer>
       </section>
-      <footer className="hub-foot">
-        This page needs no login.
-        <strong>Powered by KastoChha Sync</strong>
-      </footer>
     </main>
   );
 }

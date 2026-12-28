@@ -423,3 +423,13 @@ patches. Google's API, AI drafting, the geo-grid, approvals and billing are not 
 
 Run the migration (`npm run db:migrate`, after a Supabase backup) and set
 SYNC_HUB_SECRET in Vercel. See .env.example.
+
+## The hub redesign (swipe options, Tell A Friend)
+
+- **What the customer sees.** The hub has the same top on every page: the white KastoChha logo, a sound button, "You're at", the business name (sized to fit its length), kind and area chips, and a cat mascot. Below are up to four options, in order: Share Your Experience, Rate On Google (only if the business has a saved Google review link), Send Us Private Note, Tell A Friend. Each is swiped to the right (a plain tap only wiggles the button). Keyboards and screen readers open the link normally, and with scripts off each option is a plain link.
+- **Retired options.** "Ask a question" and "Find us on Google Maps" are no longer on the hub. Their events (`hub_ask`, `hub_maps`) stay valid so old counts still show.
+- **Tell A Friend** (`/hub/<business>/friend`) writes one WhatsApp message: an optional note (up to 140 letters), the business and area, and the link to its discussion page. It only opens WhatsApp. Nothing is stored or posted.
+- **New event `hub_friend`.** Counted when a customer completes the Tell A Friend swipe. The database must accept it first: run `supabase/migrations/0040_sync_hub_friend_event.sql` (the undo is in the file's comments). Until then, only Tell A Friend taps fail to count; nothing else is affected.
+- **Sound.** Short sounds made by the phone itself (no sound files), only after a touch, with a mute button that is remembered for the visit.
+- **New event `hub_friend_send`.** Counted when a customer taps "Share on WhatsApp" on the Tell A Friend page: a tap only, nothing about the note or the person. It is added by the same migration, 0040. The admin overview shows it as "Hub: Shared on WhatsApp". It is not credited to a table, because that page does not carry the table code.
+- **Coming from the hub to write.** The hub's Share Your Experience swipe opens the discussion page with `?from=hub`. Only then, the page brings the writing box into view with the cursor in it, and after posting the customer goes to `/hub/<business>/thanks` (a thank-you with a way back to the menu and to the discussion). Everyone else gets the page exactly as before, including the "copy my text and open Google" card.

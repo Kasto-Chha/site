@@ -306,8 +306,9 @@ function healthy(over = {}) {
   const routes = {
     "GET /robots.txt": () => new Response("User-agent: *\nDisallow: /hub/\nDisallow: /q/\n"),
     [`GET /q/${CODE}`]: (init) => { const h = new Headers({ location: `/hub/${SLUG}?c=${CODE}`, "cache-control": "no-store" }); if (!/bot/i.test(init.headers["user-agent"])) { h.append("set-cookie", `kc_v_${SLUG}=tok; Path=/; HttpOnly`); h.append("set-cookie", `kc_q=${CODE}; Path=/`); } return new Response(null, { status: 302, headers: h }); },
-    [`GET /hub/${SLUG}`]: () => new Response(`<html><head>${NOINDEX}</head><body>Share your experience Ask a question Send a private note <a href="/discussions/${TOPIC}#share">Share</a></body></html>`),
-    [`GET /hub/${SLUG}/note`]: () => new Response(`<html><head>${NOINDEX}</head><body>It is never posted.</body></html>`),
+    [`GET /hub/${SLUG}`]: () => new Response(`<html><head>${NOINDEX}</head><body>Share Your Experience Send Us Private Note Tell A Friend <a href="/discussions/${TOPIC}#share">Share</a></body></html>`),
+    [`GET /hub/${SLUG}/note`]: () => new Response(`<html><head>${NOINDEX}</head><body>Shh! This Is A Secret.</body></html>`),
+    [`GET /hub/${SLUG}/friend`]: () => new Response(`<html><head>${NOINDEX}</head><body>Share on WhatsApp</body></html>`),
     [`GET /discussions/${TOPIC}`]: () => new Response("<html><body>Himal Brew House Ask a question</body></html>"),
     [`GET /api/badge/check?business=${SLUG}`]: () => new Response('{"allowed":true}', { headers: { "access-control-allow-origin": "*", "content-type": "application/json" } }),
     "GET /badge-widget.js": () => new Response("(function(){})()", { headers: { "content-type": "application/javascript; charset=utf-8" } }),
@@ -333,7 +334,7 @@ const failing = (r) => r.results.filter((x) => !x.ok).map((x) => x.name);
 test("on a healthy site every check passes, and by default nothing is written or counted", async () => {
   const site = healthy(); const r = await smoke(site);
   assert.equal(r.failed, 0, JSON.stringify(failing(r)));
-  assert.equal(r.results.length, 14);
+  assert.equal(r.results.length, 15);
   assert.ok(site.calls.every((c) => c.ua === SMOKE_UA), "it always identifies itself the same way");
   assert.equal(isBot(SMOKE_UA), true, "and the site's own bot detector recognises that name, so nothing it does is ever counted as a scan");
   const posts = site.calls.filter((c) => c.key.startsWith("POST"));
@@ -349,12 +350,12 @@ const BREAKS = [
   ["a scan link goes to the wrong place", { [`GET /q/${CODE}`]: () => new Response(null, { status: 302, headers: { location: "/", "cache-control": "no-store" } }) }, "a scan link goes"],
   ["a bot is given a cookie", { [`GET /q/${CODE}`]: () => { const h = new Headers({ location: `/hub/${SLUG}?c=${CODE}`, "cache-control": "no-store" }); h.append("set-cookie", "kc_q=1"); return new Response(null, { status: 302, headers: h }); } }, "a scan link goes"],
   ["the hub is not found", { [`GET /hub/${SLUG}`]: () => new Response("no", { status: 404 }) }, "the hub opens"],
-  ["the hub can be indexed", { [`GET /hub/${SLUG}`]: () => new Response(`<html>Share your experience Ask a question Send a private note <a href="/discussions/${TOPIC}#share">x</a></html>`) }, "the hub opens"],
-  ["the hub has lost the private note option", { [`GET /hub/${SLUG}`]: () => new Response(`<html><head>${NOINDEX}</head>Share your experience Ask a question <a href="/discussions/${TOPIC}#share">x</a></html>`) }, "the hub opens"],
-  ["the note page can be indexed", { [`GET /hub/${SLUG}/note`]: () => new Response("<html>It is never posted.</html>") }, "the private note page"],
+  ["the hub can be indexed", { [`GET /hub/${SLUG}`]: () => new Response(`<html>Share Your Experience Send Us Private Note Tell A Friend <a href="/discussions/${TOPIC}#share">x</a></html>`) }, "the hub opens"],
+  ["the hub has lost the private note option", { [`GET /hub/${SLUG}`]: () => new Response(`<html><head>${NOINDEX}</head>Share Your Experience Tell A Friend <a href="/discussions/${TOPIC}#share">x</a></html>`) }, "the hub opens"],
+  ["the note page can be indexed", { [`GET /hub/${SLUG}/note`]: () => new Response("<html>Shh! This Is A Secret.</html>") }, "the private note page"],
   ["the note page no longer says it is private", { [`GET /hub/${SLUG}/note`]: () => new Response(`<html><head>${NOINDEX}</head>hello</html>`) }, "the private note page"],
   ["the business page has no Ask box", { [`GET /discussions/${TOPIC}`]: () => new Response("<html>Himal Brew House</html>") }, "the business's own page"],
-  ["a page carries a secret key", { [`GET /hub/${SLUG}/note`]: () => new Response(`<html><head>${NOINDEX}</head>It is never posted. sk_live_abcdefghijklmnop12345</html>`) }, "no page carries a secret"],
+  ["a page carries a secret key", { [`GET /hub/${SLUG}/note`]: () => new Response(`<html><head>${NOINDEX}</head>Shh! This Is A Secret. sk_live_abcdefghijklmnop12345</html>`) }, "no page carries a secret"],
   ["a page names the hub secret", { [`GET /discussions/${TOPIC}`]: () => new Response("<html>Ask a question SYNC_HUB_SECRET=abc</html>") }, "no page carries a secret"],
   ["the badge says no for an active business", { [`GET /api/badge/check?business=${SLUG}`]: () => new Response('{"allowed":false}', { headers: { "access-control-allow-origin": "*" } }) }, "the website badge answers"],
   ["the badge is closed to other websites", { [`GET /api/badge/check?business=${SLUG}`]: () => new Response('{"allowed":true}') }, "the website badge answers"],
@@ -397,8 +398,8 @@ test("--count-scan makes one real scan and reports whether Visited labels are on
   const site = healthy(); const r = await smoke(site, { countScan: true });
   assert.equal(r.failed, 0, JSON.stringify(failing(r)));
   assert.ok(r.results.some((x) => /^info: Visited labels are ON/.test(x.name) && x.info === true));
-  assert.equal(r.checks, 15, "information is shown but is not counted as a check");
-  assert.equal(r.results.length, 16);
+  assert.equal(r.checks, 16, "information is shown but is not counted as a check");
+  assert.equal(r.results.length, 17);
   const scans = site.calls.filter((c) => c.key === `GET /q/${CODE}`);
   assert.equal(scans.length, 2);
   assert.ok(/iPhone/.test(scans[1].ua), "the real scan looks like a phone, so it is counted");
@@ -429,7 +430,7 @@ test("the command refuses to start without what it needs, and exits 1 when the s
   const down = run("--base", "http://127.0.0.1:9", "--slug", "a", "--code", "b");
   assert.equal(down.status, 1);
   assert.match(down.stdout, /FAIL {2}robots\.txt/);
-  assert.match(down.stdout, /0 passed, 14 failed\. Do not go live/);
+  assert.match(down.stdout, /0 passed, 15 failed\. Do not go live/);
   assert.match(down.stdout, /Do not go live until these are fixed\./);
 });
 

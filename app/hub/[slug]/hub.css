@@ -1,152 +1,607 @@
-/* The page a customer lands on after scanning a business's QR code: a few equal choices on a
-   phone. Uses the site's own colours. */
+/* The pages a customer sees after scanning a business's QR code: the hub (round buttons to swipe), "Tell A Friend"
+   and the private note. A night sky with the business's name and a curious cat on top, a cream sheet below.
+   Phone first. Every name here starts with "hub-" so nothing else on the site is touched. The brand's own colours
+   are used: red #D1232A (a lighter #FF5058 on the dark sky), blue #2B3F8C and cream paper. */
 
 .hub {
+  --hub-blue: #2B3F8C;
+  --hub-ink: #1d2757;
+  --hub-sheet: #F1ECE3;
+  position: relative;
+  display: flex;
+  flex-direction: column;
   max-width: 460px;
-  margin: 0 auto;
-  padding: 0 20px 28px;
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+  min-height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  color: var(--hub-ink);
+  background: linear-gradient(180deg, #1a2672 0%, #2B3F8C 48%, #3d56b8 100%);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.hub-bar {
-  padding: 18px 0 8px;
+.hub *,
+.hub *::before,
+.hub *::after {
+  box-sizing: border-box;
 }
 
-.hub-logo {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
-  text-decoration: none;
+/* ---------- the sky ---------- */
+.hub-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
-.hub-logo .r {
-  color: var(--red);
+.hub-sky::before {
+  content: "";
+  position: absolute;
+  left: 30px;
+  top: 70px;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 60px 40px 0 #fff, 140px 14px 0 #fff, 210px 60px 0 #fff, 300px 30px 0 #fff, 340px 90px 0 #fff, 20px 150px 0 #fff, 110px 190px 0 #fff, 250px 170px 0 #fff, 360px 210px 0 #fff;
+  opacity: 0.8;
+  animation: hubTw 3.4s ease-in-out infinite;
 }
 
-.hub-logo .b {
-  color: #1f5fae;
+.hub-sp {
+  position: absolute;
+  animation: hubTw 2.6s ease-in-out infinite;
 }
 
-.hub-you {
-  margin: 14px 0 0;
-  color: #5f5a50;
-  font-size: 13px;
+.hub-sp1 { width: 16px; height: 16px; left: 34%; top: 76px; }
+.hub-sp2 { width: 11px; height: 11px; right: 96px; top: 70px; animation-delay: 0.9s; }
+.hub-sp3 { width: 13px; height: 13px; left: 62%; top: 214px; animation-delay: 1.7s; }
+
+@keyframes hubTw {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
 }
 
-.hub-name {
-  margin: 2px 0 0;
-  font-size: 32px;
-  line-height: 1.1;
-}
-
-.hub-sub {
-  margin: 4px 0 0;
-  color: #5f5a50;
-}
-
-.hub-ask {
-  margin: 18px 0 0;
-  font-size: 16px;
-  font-weight: 500;
-}
-
-.hub-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 14px;
-}
-
-.hub-action {
+/* ---------- the top: logo, sound, name, cat ---------- */
+.hub-top {
+  position: relative;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  min-height: 68px;
-  padding: 10px 16px;
-  background: #fff;
-  border: 1px solid var(--border2);
-  border-radius: 14px;
-  color: var(--ink);
-  text-decoration: none;
+  padding: 22px 18px 0;
 }
 
-.hub-action b {
+.hub-logo {
   display: block;
-  font-size: 16px;
+  line-height: 0;
 }
 
-.hub-action small {
+.hub-logo img {
   display: block;
-  margin-top: 1px;
-  color: #5f5a50;
+  height: 24px;
+  width: auto;
+}
+
+.hub-snd {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  cursor: pointer;
+}
+
+.hub-snd svg {
+  width: 20px;
+  height: 20px;
+}
+
+.hub-snd.off {
+  opacity: 0.65;
+}
+
+.hub-hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 14px 0 0 20px;
+}
+
+.hub-ht {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  padding-bottom: 30px;
+}
+
+.hub-at {
+  margin: 0;
   font-size: 13px;
+  color: #FF6A70;
 }
 
-.hub-arrow {
-  color: #5f5a50;
-  font-size: 20px;
+.hub-name {
+  margin: 6px 0 0;
+  max-width: 212px;
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1.08;
+  letter-spacing: -0.6px;
+  color: #fff;
+  text-align: left;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+/* A longer name uses the whole width, above the cat, and the text steps down (see hubNameFit). */
+.hub-name.wide {
+  max-width: 350px;
+  margin-bottom: 40px;
+}
+
+.hub-name.hub-s2 { font-size: 30px; }
+.hub-name.hub-s3 { font-size: 27px; }
+.hub-name.hub-s4 { font-size: 23px; }
+
+.hub-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+
+.hub-chips span {
+  padding: 6px 11px;
+  border-radius: 99px;
+  border: 1px solid #8fd6a3;
+  background: #BDEBC8;
+  color: #14532d;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ---------- the cat ---------- */
+.hub-cat {
+  position: absolute;
+  right: 18px;
+  bottom: -12px;
+  z-index: 4;
+  width: 158px;
+  height: auto;
+  filter: drop-shadow(0 8px 8px rgba(0, 0, 20, 0.35));
+  cursor: pointer;
+}
+
+.hub-head {
+  transform-origin: 100px 128px;
+  transition: transform 0.25s ease-out;
+}
+
+.hub-ear {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hubTwitch 4.2s infinite;
+}
+
+.hub-ear-r { animation-delay: 1.7s; }
+
+@keyframes hubTwitch {
+  0%, 86%, 100% { transform: rotate(0); }
+  90% { transform: rotate(-7deg); }
+  94% { transform: rotate(3deg); }
+}
+
+.hub-pp { transition: transform 0.12s ease-out; }
+
+.hub-pu {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.2s;
+}
+
+.hub-cat.near .hub-pu { transform: scale(1.28); }
+
+.hub-lid {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: hubBlink 5.5s infinite;
+}
+
+@keyframes hubBlink {
+  0%, 94%, 100% { transform: scaleY(0); }
+  96.5% { transform: scaleY(1); }
+}
+
+.hub-paw-l {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+}
+
+/* The paw sweeps to the right: "swipe like this". */
+.hub-cat.gest .hub-paw-l { animation: hubPaw 1.9s ease-in-out; }
+
+@keyframes hubPaw {
+  0% { transform: translate(0, 0) rotate(0); }
+  18% { transform: translate(0, -17px) rotate(-10deg); }
+  32% { transform: translate(0, -17px) rotate(-10deg); }
+  62% { transform: translate(38px, -15px) rotate(10deg); }
+  74% { transform: translate(38px, -15px) rotate(10deg); }
+  100% { transform: translate(0, 0) rotate(0); }
+}
+
+/* ---------- the sheet ---------- */
+.hub-sheet {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  padding: 26px 18px 22px;
+  border-radius: 34px 34px 0 0;
+  background: var(--hub-sheet);
+  box-shadow: 0 -14px 30px -10px rgba(10, 15, 60, 0.45);
 }
 
 .hub-foot {
-  margin-top: auto;
-  padding-top: 28px;
+  margin-top: 20px;
   text-align: center;
-  color: #5f5a50;
-  font-size: 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #666b86;
 }
 
 .hub-foot strong {
   display: block;
-  margin-top: 6px;
-  color: var(--ink);
+  color: var(--hub-blue);
+  font-weight: 700;
 }
 
-/* The private note: a plain form, the same width and feel as the options. */
+.hub-foot-low { margin-top: 56px; }
+
+/* ---------- the round buttons ---------- */
+.hub-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hub-pill {
+  --s1: #1d2a6b;
+  --s2: #1d2a6b;
+  container-type: inline-size;
+  position: relative;
+  display: block;
+  height: 84px;
+  border-radius: 42px;
+  overflow: hidden;
+  color: #fff;
+  text-decoration: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  background: var(--hub-sheet);
+  box-shadow: inset 7px 7px 14px rgba(120, 100, 70, 0.28), inset -7px -7px 14px rgba(255, 255, 255, 0.95);
+  animation: hubRise 0.6s both;
+  transition: opacity 0.2s;
+}
+
+.hub-pill:nth-child(2) { animation-delay: 0.08s; }
+.hub-pill:nth-child(3) { animation-delay: 0.16s; }
+.hub-pill:nth-child(4) { animation-delay: 0.24s; }
+
+.hub-pill:focus-visible {
+  outline: 3px solid #FF6A70;
+  outline-offset: 3px;
+}
+
+.hub-list.dragging .hub-pill:not(.active) { opacity: 0.55; }
+
+.hub-k-red { --k1: #f0666b; --k2: #C41D24; --ic: #fff; --h: 209, 35, 42; }
+.hub-k-yellow { --k1: #ffd966; --k2: #f2a900; --ic: #4a2f00; --h: 255, 193, 40; }
+.hub-k-green { --k1: #5fd68f; --k2: #1f9d57; --ic: #fff; --h: 47, 179, 106; }
+.hub-k-blue { --k1: #6aa8ff; --k2: #2f6fe0; --ic: #fff; --h: 74, 141, 240; }
+
+.hub-scene {
+  position: absolute;
+  inset: 7px;
+  border-radius: 36px;
+  overflow: hidden;
+  background: linear-gradient(90deg, var(--s1), var(--s2));
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.12);
+}
+
+.hub-scene::before {
+  content: "";
+  position: absolute;
+  left: 96px;
+  top: 14px;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.9;
+  box-shadow: 40px 22px 0 #fff, 90px 8px 0 #fff, 140px 50px 0 #fff, 172px 18px 0 #fff, 210px 44px 0 #fff, 64px 52px 0 #fff, 120px 30px 0 #fff, 236px 12px 0 #fff;
+  animation: hubTw 3s ease-in-out infinite;
+}
+
+.hub-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, 0.16) 50%, transparent 60%);
+  transform: translateX(-120%);
+  animation: hubSweep 5.5s ease-in-out infinite;
+}
+
+.hub-pill:nth-child(2) .hub-scene::after { animation-delay: 0.5s; }
+.hub-pill:nth-child(3) .hub-scene::after { animation-delay: 1s; }
+.hub-pill:nth-child(4) .hub-scene::after { animation-delay: 1.5s; }
+
+@keyframes hubSweep {
+  0%, 55% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
+.hub-mo {
+  position: absolute;
+  right: 46px;
+  top: 50%;
+  width: 54px;
+  height: 40px;
+  opacity: 0.34;
+  transform: translateY(-50%);
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.hub-pill:nth-child(3) .hub-mo { animation: hubFly 3s ease-in-out infinite; }
+
+@keyframes hubFly {
+  0%, 100% { transform: translateY(-50%); }
+  50% { transform: translateY(-58%); }
+}
+
+.hub-tw { animation: hubTw 2.4s ease-in-out infinite; }
+.hub-tw-b { animation-delay: 0.8s; }
+.hub-tw-c { animation-delay: 1.6s; }
+
+.hub-txt {
+  position: absolute;
+  left: 96px;
+  right: 58px;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.hub-txt b,
+.hub-txt small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hub-txt b {
+  font-size: 16.5px;
+  line-height: 1.2;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.hub-txt small {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.3;
+  opacity: 0.92;
+}
+
+/* On a narrow phone the text steps down so a title always stays on one line. */
+@supports (font-size: 1cqw) {
+  .hub-txt b { font-size: clamp(11px, 4.6cqw, 16.5px); }
+  .hub-txt small { font-size: clamp(9px, 3.4cqw, 12px); }
+}
+
+@media (max-width: 345px) {
+  .hub-txt { left: 80px; right: 34px; }
+  .hub-chev { right: 12px; font-size: 12px; }
+}
+
+.hub-chev {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -3px;
+  opacity: 0.85;
+  pointer-events: none;
+  transform: translateY(-50%);
+  animation: hubNudge 1.8s ease-in-out infinite;
+}
+
+@keyframes hubNudge {
+  0%, 100% { transform: translate(0, -50%); }
+  50% { transform: translate(5px, -50%); }
+}
+
+.hub-knob {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, var(--k1), var(--k2));
+  box-shadow: 0 8px 14px -4px rgba(0, 0, 0, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.55), 0 0 0 3px rgba(255, 255, 255, 0.9);
+  touch-action: pan-y;
+  cursor: grab;
+  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.hub-knob.drag {
+  transition: none;
+  cursor: grabbing;
+}
+
+.hub-knob svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: var(--ic);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hub-knob::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid rgba(var(--h), 0.9);
+  pointer-events: none;
+  animation: hubHalo 2.6s ease-out infinite;
+}
+
+.hub-pill:nth-child(2) .hub-knob::after { animation-delay: 0.6s; }
+.hub-pill:nth-child(3) .hub-knob::after { animation-delay: 1.2s; }
+.hub-pill:nth-child(4) .hub-knob::after { animation-delay: 1.8s; }
+
+@keyframes hubHalo {
+  0% { transform: scale(1); opacity: 0.9; }
+  70%, 100% { transform: scale(1.5); opacity: 0; }
+}
+
+@keyframes hubRise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+.hub-tip {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--hub-blue);
+}
+
+/* ---------- the inner pages: Tell A Friend and the private note ---------- */
 .hub-back {
   display: inline-block;
-  margin-top: 14px;
-  color: #5f5a50;
+  margin: 0 0 10px;
   font-size: 14px;
+  font-weight: 600;
+  color: var(--hub-blue);
   text-decoration: none;
 }
 
-.hub-note-form {
+.hub-title {
+  margin: 0 0 4px;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--hub-ink);
+}
+
+.hub-intro {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #55597a;
+}
+
+.hub-form {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 18px;
 }
 
-.hub-note-form label {
-  font-size: 14px;
-  font-weight: 600;
-  margin-top: 6px;
+.hub-box {
+  position: relative;
 }
 
-.hub-note-form textarea,
-.hub-note-form input {
+.hub-box textarea,
+.hub-input {
   width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--border2);
-  border-radius: 12px;
-  background: #fff;
-  color: var(--ink);
+  border: 2px solid #d9d2c3;
+  background: #fffdf8;
+  color: var(--hub-ink);
   font: inherit;
   font-size: 16px;
+  font-weight: 500;
+  outline: none;
 }
 
-.hub-note-form textarea {
-  min-height: 150px;
-  resize: vertical;
+.hub-box textarea {
+  display: block;
+  padding: 14px 14px 28px;
+  border-radius: 20px;
+  resize: none;
 }
 
-.hub-note-count {
-  align-self: flex-end;
-  color: #5f5a50;
+.hub-input {
+  padding: 14px 18px;
+  border-radius: 99px;
+}
+
+.hub-box textarea:focus,
+.hub-input:focus {
+  border-color: var(--hub-blue);
+}
+
+.hub-box textarea::placeholder,
+.hub-input::placeholder {
+  color: #a8a59c;
+  opacity: 1;
+}
+
+.hub-box textarea:focus::placeholder,
+.hub-input:focus::placeholder {
+  opacity: 0.6;
+}
+
+.hub-count {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
   font-size: 12px;
+  font-weight: 500;
+  color: #8a8ea8;
+}
+
+.hub-label {
+  display: block;
+  margin: 16px 0 8px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--hub-ink);
+}
+
+.hub-label i {
+  font-weight: 400;
+  color: #6b6f8e;
+}
+
+/* Text for a screen reader that sighted people do not need to see. */
+.hub-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* Not for people: out of sight, out of the tab order, and out of the layout. */
@@ -158,25 +613,8 @@
   overflow: hidden;
 }
 
-.hub-send {
-  min-height: 56px;
-  margin-top: 8px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--red);
-  color: #fff;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.hub-send:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.hub-note-error {
+.hub-error {
+  margin-top: 12px;
   padding: 10px 14px;
   border-radius: 10px;
   background: #fbe9e7;
@@ -184,21 +622,143 @@
   font-size: 14px;
 }
 
-.hub-note-fine {
-  margin: 6px 0 0;
-  color: #5f5a50;
-  font-size: 13px;
-}
-
-.hub-note-done {
+.hub-send,
+.hub-wa {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
   margin-top: 18px;
+  padding: 17px;
+  border: 0;
+  border-radius: 99px;
+  color: #fff;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
 }
 
-.hub-note-done h2 {
-  margin: 0 0 6px;
+.hub-wa {
+  background: linear-gradient(180deg, #34d277, #1faa59);
+  box-shadow: 0 6px 14px -4px rgba(20, 120, 60, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.hub-send {
+  background: linear-gradient(180deg, #6d9bf2, #3f6fe0);
+  box-shadow: 0 6px 14px -4px rgba(40, 80, 200, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.hub-send:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.hub-fine {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: #6b6f8e;
+}
+
+/* "Your friend will see": appears once something is typed. */
+.hub-preview {
+  margin-top: 16px;
+}
+
+.hub-preview-h {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b6f8e;
+}
+
+.hub-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  border-radius: 6px 18px 18px 18px;
+  background: #dcf8c6;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--hub-ink);
+  overflow-wrap: anywhere;
+}
+
+.hub-bubble-note { font-weight: 500; }
+.hub-bubble-name { font-size: 15.5px; font-weight: 700; }
+.hub-bubble-link { font-size: 12px; color: #1565c0; text-decoration: underline; overflow-wrap: anywhere; }
+
+/* The thank-you after a private note: a card with a tick on its edge. */
+.hub-done {
+  position: relative;
+  margin-top: 44px;
+  padding: 0 20px 26px;
+  text-align: center;
+  border: 2px solid #e4dccb;
+  border-radius: 28px;
+  background: #fffdf8;
+  box-shadow: 0 14px 28px -14px rgba(29, 42, 107, 0.35), inset 0 1px 0 #fff;
+}
+
+.hub-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  margin: -38px auto 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #8db2f7, #3f6fe0);
+  box-shadow: 0 8px 18px -6px rgba(40, 80, 200, 0.6), 0 0 0 6px #fffdf8, 0 0 0 8px rgba(63, 111, 224, 0.25);
+}
+
+.hub-done h2 {
+  margin: 10px 0 8px;
   font-size: 24px;
+  font-weight: 700;
+  color: var(--hub-ink);
 }
 
-.hub-note-done p {
-  margin: 0 0 16px;
+.hub-done p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: #55597a;
+}
+
+.hub-done-link {
+  display: inline-block;
+  margin-top: 16px;
+  color: #2b3f8c;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.hub-private-tag {
+  display: inline-block;
+  margin-top: 16px;
+  padding: 8px 14px;
+  border-radius: 99px;
+  background: rgba(255, 80, 88, 0.14);
+  color: #b3202a;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* For people who ask their phone for less motion: nothing moves by itself. */
+@media (prefers-reduced-motion: reduce) {
+  .hub *,
+  .hub *::before,
+  .hub *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

@@ -16,6 +16,7 @@ import { businessMetadata, businessPageFacts, pinnedTitle, experiencesOnly, thre
 import BusinessHeader from "./BusinessHeader";
 import AskComposer from "./AskComposer";
 import FirstPostComposer from "./FirstPostComposer";
+import HubArrival from "./HubArrival";
 import { requireRole, ROLE } from "../../../lib/auth/roles";
 import { createServerSupabase } from "../../../lib/supabase/server";
 import { isOwnerOf, ownerAccountOf, repliesForReviews } from "../../../lib/sync/ownerReplies";
@@ -181,6 +182,7 @@ export default async function DiscussionThreadPage({ params }) {
         <section className="section">
           <div className="permalink-single" style={{ maxWidth: 760 }}>
             <BusinessHeader facts={biz} />
+            <HubArrival />
             <FirstPostComposer
               slug={slug}
               postTitle={pinnedTitle(merchant)}
@@ -263,6 +265,7 @@ export default async function DiscussionThreadPage({ params }) {
           {biz ? (
             <>
               <BusinessHeader facts={biz} />
+            <HubArrival />
               <AskComposer slug={slug} postTitle={pinnedTitle(merchant)} category={biz.category} businessName={biz.name} />
               <div id="share">
                 <ThreadClient
