@@ -630,13 +630,13 @@ test("the Tell A Friend page is public, private from search, stores nothing, and
   const form = read("app/hub/[slug]/friend/FriendForm.js");
   assert.match(form, /^"use client";/);
   assert.match(form, /maxLength=\{FRIEND_NOTE_MAX\}/);
-  assert.match(form, /href=\{whatsAppUrl\(message\)\} target="_blank" rel="noopener noreferrer"/, "a real link to WhatsApp");
+  assert.match(form, /<button type="button" className="hub-wa" onClick=\{\(\) => \{ reportSend\(slug\); window\.open\(whatsAppUrl\(message\), "_blank", "noopener,noreferrer"\); \}\}>/, "a button that opens WhatsApp in the tap itself");
+  assert.ok(!/href=/.test(form), "no link in the form carries the note: the site's analytics records the address of every clicked outbound link");
   assert.match(form, /Share \{name\} With Your Friend\. Add Note If You Like \(Optional\)\./);
   assert.match(form, /This opens WhatsApp\. Nothing is posted anywhere\./);
   assert.match(form, /Eg\. Yeta Ko Jhol Momo Babal Chha Yaar, Yeta Aauda Try Gar!/);
   assert.ok(!/fetch\(|supabase|lib\/sync\/(merchants|qr|hubToken)/.test(form), "the form sends nothing to us but a tap count");
   assert.match(form, /navigator\.sendBeacon\("\/api\/sync\/event", new Blob\(\[JSON\.stringify\(\{ slug, type: "hub_friend_send" \}\)\]/, "only the business and the event, never the note");
-  assert.match(form, /onClick=\{\(\) => reportSend\(slug\)\}/);
   assert.ok(!/preventDefault/.test(form), "WhatsApp always opens: counting never gets in the way");
   assert.ok(!/JSON\.stringify\([^)]*(note|message|clean)/.test(form), "the words are never sent to us");
   assert.ok(!/<[^>]*(dangerouslySetInnerHTML)/.test(form + page));
@@ -706,4 +706,11 @@ test("the thank-you page is public, private from search, stores nothing, and lin
   assert.match(page, /Back to the menu/);
   assert.match(page, /Your Experience Has Been Shared On KastoChha\./);
   assert.match(page, /href=\{`\/discussions\/\$\{merchant\.topic_slug\}`\}/, "the discussion link carries no marker");
+});
+
+test("a touch the phone cancels is never counted as a finished swipe", () => {
+  const list = read("app/hub/[slug]/HubSwipeList.js");
+  assert.match(list, /onPointerUp=\{onUp\}/);
+  assert.match(list, /onPointerCancel=\{\(event\) => onUp\(event, true\)\}/, "a cancel is told apart from a lift");
+  assert.match(list, /if \(!cancelled && a\.dx > a\.max \* SWIPE_AT\) \{\s*complete\(a\);/, "only a real lift past the line completes");
 });

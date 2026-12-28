@@ -168,7 +168,8 @@ export default function HubSwipeList({ actions, slug, code }) {
     voiceSet(a.max > 0 ? a.dx / a.max : 0);
   }
 
-  function onUp(event) {
+  // cancelled = the phone took the touch away (a call, a system gesture): that is never a finished swipe.
+  function onUp(event, cancelled = false) {
     const a = active.current;
     if (!a || a.id !== event.pointerId) return;
     active.current = null;
@@ -180,7 +181,7 @@ export default function HubSwipeList({ actions, slug, code }) {
         justDragged.current = false;
       }, 60);
     }
-    if (a.dx > a.max * SWIPE_AT) {
+    if (!cancelled && a.dx > a.max * SWIPE_AT) {
       complete(a);
       return;
     }
@@ -268,7 +269,7 @@ export default function HubSwipeList({ actions, slug, code }) {
                 onPointerDown={(event) => onDown(event, action)}
                 onPointerMove={onMove}
                 onPointerUp={onUp}
-                onPointerCancel={onUp}
+                onPointerCancel={(event) => onUp(event, true)}
               >
                 <svg viewBox="0 0 24 24">{KNOB_ICONS[action.key]}</svg>
               </span>

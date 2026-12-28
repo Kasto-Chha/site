@@ -10,11 +10,12 @@
 --    key. The table itself is left alone: drop it by hand once you are sure it holds nothing
 --    you want (`drop table public.badge_businesses;`).
 --
--- Idempotent: the migration runner re-runs every file.
+-- Idempotent: the migration runner re-runs every file. The list also names hub_friend and hub_friend_send
+-- (added later, in 0040), so that running every file again never puts back a shorter list.
 
 alter table public.sync_events drop constraint if exists sync_events_type_check;
 alter table public.sync_events add constraint sync_events_type_check check (event_type in (
-  'scan', 'hub_share', 'hub_google', 'hub_ask', 'hub_note', 'hub_maps',
+  'scan', 'hub_share', 'hub_google', 'hub_ask', 'hub_note', 'hub_maps', 'hub_friend', 'hub_friend_send',
   'post_created', 'google_copy',
   'badge_open', 'badge_share', 'badge_ask'
 ));

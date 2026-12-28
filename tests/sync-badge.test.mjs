@@ -81,7 +81,7 @@ test("the migration adds the badge events, drops the old public list, and can be
   assert.match(sql, /drop constraint if exists sync_events_type_check;/);
   assert.match(sql, /add constraint sync_events_type_check check \(event_type in \(/);
   const listed = sql.match(/event_type in \(([^)]*)\)/s)[1].match(/'([a-z_]+)'/g).map((t) => t.replace(/'/g, "")).sort();
-  assert.deepEqual(listed, EVENT_TYPES.filter((t) => !t.startsWith("hub_friend")).sort(), "when this migration ran, the database accepted exactly what the code knew (the Tell A Friend events came later, in 0040)");
+  assert.deepEqual(listed, [...EVENT_TYPES].sort(), "running every migration again never puts back a shorter list: it names every event the code knows, including the Tell A Friend ones");
   assert.match(sql, /to_regclass\('public\.badge_businesses'\) is not null/, "safe when the old table was never created");
   assert.match(sql, /drop policy if exists "public read" on public\.badge_businesses/);
   assert.ok(!/drop table|delete from|truncate/i.test(sql), "the old table and its rows are left for you to remove by hand");
