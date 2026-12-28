@@ -17,7 +17,9 @@ const { POST: createRoute } = await import("../app/api/admin/sync/merchants/[id]
 const { PUT: updateRoute } = await import("../app/api/admin/sync/qr/[qrId]/route.js");
 const { GET: downloadRoute } = await import("../app/api/admin/sync/qr/[qrId]/download/route.js");
 const { createQrCode, findQrByCode, logHubEvent, listQrCodes, EVENT_TYPES, HUB_CLICK_EVENTS, MAX_CODES_PER_BUSINESS, SCAN_COOKIE } = await import("../lib/sync/qr.js");
-const { hubActions, hubFacts } = await import("../lib/sync/hub.js");
+const { hubActions, hubFacts, hubNameFit } = await import("../lib/sync/hub.js");
+const hubArrival = await import("../lib/sync/hubArrival.js");
+const { FRIEND_NOTE_MAX, cleanFriendNote, friendLink, friendMessage, whatsAppUrl } = await import("../lib/sync/friendShare.js");
 const { createServerSupabase } = await import("../lib/supabase/server.js");
 const { PAGE_A5 } = await import("../lib/sync/pdf.js");
 
@@ -172,7 +174,7 @@ const tap = (body, { ip = "203.0.113.7", raw } = {}) =>
 test("a tap on the hub is recorded against the business and the table", async () => {
   merchant(); qr();
   for (const type of HUB_CLICK_EVENTS) assert.equal((await tap({ slug: "himal-brew-house", code: "abc3k9xq", type })).status, 204, type);
-  assert.deepEqual(events().map((e) => e.event_type).sort(), ["hub_ask", "hub_google", "hub_maps", "hub_note", "hub_share"]);
+  assert.deepEqual(events().map((e) => e.event_type).sort(), ["hub_ask", "hub_friend", "hub_friend_send", "hub_google", "hub_maps", "hub_note", "hub_share"]);
   assert.ok(events().every((e) => e.merchant_id === M1 && e.qr_code_id === Q1));
 });
 
@@ -315,33 +317,63 @@ test("a business's codes are listed with their scans, all time and this week", a
 
 // ---------- what the hub offers ----------
 
-test("a hub with no Google links offers sharing, asking and a private note, each to its own place", () => {
+test("a hub with no Google link offers sharing, a private note and telling a friend, each to its own place", () => {
   const actions = hubActions({ slug: "himal-brew-house", topic_slug: "himal-brew-house-jhamsikhel", google_review_url: null, google_maps_url: null });
-  assert.deepEqual(actions.map((a) => a.key), ["share", "ask", "note"]);
-  assert.deepEqual(actions.map((a) => a.href), ["/discussions/himal-brew-house-jhamsikhel#share", "/discussions/himal-brew-house-jhamsikhel#ask", "/hub/himal-brew-house/note"]);
+  assert.deepEqual(actions.map((a) => a.key), ["share", "note", "friend"]);
+  assert.deepEqual(actions.map((a) => a.title), ["Share Your Experience", "Send Us Private Note", "Tell A Friend"]);
+  assert.deepEqual(actions.map((a) => a.hint), ["KastoChha? Let Others Know!", "Your Feedback, Just Between Us!", "Recommend Us To Your Buddies!"]);
+  assert.deepEqual(actions.map((a) => a.href), ["/discussions/himal-brew-house-jhamsikhel?from=hub#share", "/hub/himal-brew-house/note", "/hub/himal-brew-house/friend"]);
   assert.deepEqual(actions.map((a) => a.external), [false, false, false]);
-  assert.deepEqual(actions.map((a) => a.event), ["hub_share", "hub_ask", "hub_note"]);
+  assert.deepEqual(actions.map((a) => a.event), ["hub_share", "hub_note", "hub_friend"]);
 });
 
-test("Google options appear only when there is a Google link, in the design's order, and all alike", () => {
+test("the Google option appears only when there is a Google review link, in the design's order, and all alike", () => {
   const actions = hubActions({ slug: "s", topic_slug: "t", google_review_url: "https://g.page/r/abc/review", google_maps_url: "https://maps.app.goo.gl/abc" });
-  assert.deepEqual(actions.map((a) => a.key), ["share", "google", "ask", "note", "maps"], "the design's order: share, Google, ask, note, map");
-  assert.deepEqual(actions.map((a) => a.event), ["hub_share", "hub_google", "hub_ask", "hub_note", "hub_maps"]);
-  assert.deepEqual(actions.map((a) => a.external), [false, true, false, false, true]);
-  for (const a of actions) assert.deepEqual(Object.keys(a).sort(), ["event", "external", "hint", "href", "key", "title"], "every option has the same shape: none is given more weight");
+  assert.deepEqual(actions.map((a) => a.key), ["share", "google", "note", "friend"], "the design's order: share, Google, note, friend");
+  assert.deepEqual(actions.map((a) => a.title), ["Share Your Experience", "Rate On Google", "Send Us Private Note", "Tell A Friend"]);
+  assert.deepEqual(actions.map((a) => a.event), ["hub_share", "hub_google", "hub_note", "hub_friend"]);
+  assert.deepEqual(actions.map((a) => a.external), [false, true, false, false]);
+  assert.deepEqual(actions.map((a) => a.tone), ["red", "yellow", "blue", "green"]);
+  for (const a of actions) assert.deepEqual(Object.keys(a).sort(), ["event", "external", "hint", "href", "key", "title", "tone"], "every option has the same shape: none is given more weight");
   assert.ok(actions.every((a) => HUB_CLICK_EVENTS.includes(a.event)), "every option reports an event the tap route accepts");
+  assert.ok(!actions.some((a) => a.key === "maps" || a.key === "ask"), "Ask a question and Find us on Google Maps are no longer offered");
 });
 
 test("a link that is not Google's is never offered", () => {
   const actions = hubActions({ slug: "s", topic_slug: "t", google_review_url: "https://evil.example/review", google_maps_url: "javascript:alert(1)" });
-  assert.deepEqual(actions.map((a) => a.key), ["share", "ask", "note"]);
+  assert.deepEqual(actions.map((a) => a.key), ["share", "note", "friend"]);
 });
 
 test("the options for things that do not exist yet are not shown", () => {
   const source = fs.readFileSync("lib/sync/hub.js", "utf8").replace(/^\s*\/\/.*$/gm, "");
-  assert.match(source, /key: "ask"/, "asking works now");
-  assert.match(source, /key: "note"/, "and so does a private note: the inbox that receives it exists");
-  assert.ok(!/key: "(reply|chat|rate)"/.test(source), "nothing is offered that does not work");
+  assert.match(source, /key: "note"/, "a private note works: the inbox that receives it exists");
+  assert.match(source, /key: "friend"/, "and so does telling a friend: its page exists");
+  assert.ok(!/key: "(reply|chat|rate|ask|maps)"/.test(source), "nothing is offered that does not work, and the retired options are gone");
+});
+
+test("a business name is sized so a long one never pushes the options off the screen", () => {
+  assert.deepEqual(hubNameFit("Himalayan Kitchen"), { size: "s1", wide: false }, "two or three short words keep the big text beside the cat");
+  assert.deepEqual(hubNameFit("Cafe Nepali Chiya"), { size: "s1", wide: false });
+  assert.deepEqual(hubNameFit("Everest Momo House"), { size: "s2", wide: true }, "18 letters is past the big text");
+  assert.deepEqual(hubNameFit("Everest Momo & Thukpa House, Thamel"), { size: "s3", wide: true });
+  assert.deepEqual(hubNameFit("Himalayan Kitchen & Authentic Newari Restaurant, Thamel Branch"), { size: "s4", wide: true });
+  assert.deepEqual(hubNameFit("Supercalifragilisticexpialidocious Bhojanalaya"), { size: "s4", wide: true });
+  assert.deepEqual(hubNameFit("Himalayan Kitchen Thamel"), { size: "s2", wide: true }, "four words go wide");
+  for (const empty of ["", null, undefined, "   "]) assert.deepEqual(hubNameFit(empty), { size: "s1", wide: false });
+});
+
+test("Tell A Friend builds one short WhatsApp message: the note if there is one, then the business and its page", () => {
+  const link = "https://www.kastochhanepal.com/discussions/himal-brew-house-jhamsikhel";
+  assert.equal(friendLink({ topic_slug: "himal-brew-house-jhamsikhel" }), link, "the site address defaults to the real site");
+  assert.equal(friendLink({ topic_slug: "t" }, "https://example.test/"), "https://example.test/discussions/t", "a trailing slash is not doubled");
+  assert.equal(friendMessage({ note: "", name: "Himal Brew House", area: "Jhamsikhel", link }), `Himal Brew House, Jhamsikhel\n${link}`, "no note: only the business and the link");
+  assert.equal(friendMessage({ note: "  Momo   babaal chha,\n try gar ", name: "Himal Brew House", area: "Jhamsikhel", link }), `Momo babaal chha, try gar\n\nHimal Brew House, Jhamsikhel\n${link}`);
+  assert.equal(friendMessage({ note: "x", name: "Himal", area: "", link }), `x\n\nHimal\n${link}`, "no area: just the name");
+  assert.equal(cleanFriendNote("a".repeat(500)).length, FRIEND_NOTE_MAX);
+  for (const bad of [null, undefined, 5, {}, []]) assert.equal(cleanFriendNote(bad), "", String(bad));
+  const url = whatsAppUrl("Hello & goodbye\nhttps://x.test/?a=1");
+  assert.ok(url.startsWith("https://wa.me/?text="), "WhatsApp's own address");
+  assert.equal(decodeURIComponent(url.slice("https://wa.me/?text=".length)), "Hello & goodbye\nhttps://x.test/?a=1", "the message survives being put in a link");
 });
 
 test("the hub names the business and its kind", () => {
@@ -560,14 +592,66 @@ test("robots.txt keeps crawlers off the hub and the scan route, and still lets s
   assert.ok(body.indexOf("Allow: /api/og") < body.indexOf("Disallow: /api"));
 });
 
-test("a tap is a plain link that works with no script, and reports with sendBeacon when script runs", () => {
-  const action = read("app/hub/[slug]/HubAction.js");
-  assert.match(action, /^"use client";/);
-  assert.match(action, /<a className="hub-action" href=\{action\.href\} onClick=\{report\}/);
-  assert.match(action, /navigator\.sendBeacon\("\/api\/sync\/event"/);
-  assert.match(action, /target: "_blank", rel: "noopener noreferrer"/);
-  assert.match(action, /catch \{/, "a reporting failure is swallowed");
-  assert.ok(!/lib\/sync\/(merchants|qr|suggest|threads|hubToken)|supabase|node:crypto/.test(action), "the browser component imports something server-only");
+test("an option is a plain link that works with no script; with script it is swiped, only one at a time, and reported with sendBeacon", () => {
+  const list = read("app/hub/[slug]/HubSwipeList.js");
+  assert.match(list, /^"use client";/);
+  assert.match(list, /<a\s+key=\{action\.key\}\s+className=\{`hub-pill hub-k-\$\{action\.tone\}`\}\s+href=\{action\.href\}/, "each option is a real link");
+  assert.match(list, /target: "_blank", rel: "noopener noreferrer"/);
+  assert.match(list, /navigator\.sendBeacon\("\/api\/sync\/event"/);
+  assert.match(list, /const SWIPE_AT = 0\.72;/, "a swipe counts once it is most of the way across");
+  assert.match(list, /if \(busy\.current \|\| active\.current\) return;/, "only one button can be swiped at a time");
+  assert.match(list, /event\.detail === 0/, "a keyboard or screen reader opens the link as normal");
+  assert.match(list, /event\.preventDefault\(\);/, "a plain tap on a touch screen only shows how to swipe");
+  assert.match(list, /prefers-reduced-motion: reduce/, "the cat's demonstration is off for people who ask for less motion");
+  assert.match(list, /catch \{/, "a reporting failure is swallowed");
+  assert.ok(!/lib\/sync\/(merchants|qr|suggest|threads|hubToken)|supabase|node:crypto/.test(list), "the browser component imports something server-only");
+  for (const file of ["HubCat.js", "SoundToggle.js", "hubSound.js"]) {
+    const source = read(`app/hub/[slug]/${file}`);
+    assert.ok(!/lib\/sync\/(merchants|qr|suggest|threads|hubToken)|supabase|node:crypto/.test(source), `${file} imports something server-only`);
+  }
+});
+
+test("sound only ever follows a touch, can be switched off, and every call is safe when it is off or missing", () => {
+  const sound = read("app/hub/[slug]/hubSound.js");
+  assert.match(sound, /sessionStorage/, "the choice is kept for the visit");
+  assert.match(sound, /if \(!soundOn\(\)\) return null;/, "nothing plays when it is off");
+  assert.match(sound, /AudioContext/);
+  assert.ok(!/autoplay|new Audio\(\)|new Audio\("|\.mp3|\.wav|\.ogg|fetch\(/.test(sound), "no sound files and no network: the sounds are made by the phone");
+  const list = read("app/hub/[slug]/HubSwipeList.js");
+  assert.ok(list.indexOf("unlockSound();") > 0 && list.indexOf("unlockSound();") < list.indexOf("voiceStart();"), "sound is unlocked by the touch, before it starts");
+});
+
+test("the Tell A Friend page is public, private from search, stores nothing, and only opens WhatsApp", () => {
+  const page = read("app/hub/[slug]/friend/page.js");
+  assert.match(page, /robots: \{ index: false, follow: false \}/);
+  assert.match(page, /if \(!merchant\) notFound\(\)/);
+  assert.match(page, /redirect\(`\/hub\/\$\{merchant\.slug\}\/friend`\)/, "one address, whatever case was typed");
+  assert.ok(!/requireRole|auth\(\)|currentUser|createServerSupabase|\.insert\(|fetch\(/.test(page), "no login, and nothing is written");
+  const form = read("app/hub/[slug]/friend/FriendForm.js");
+  assert.match(form, /^"use client";/);
+  assert.match(form, /maxLength=\{FRIEND_NOTE_MAX\}/);
+  assert.match(form, /href=\{whatsAppUrl\(message\)\} target="_blank" rel="noopener noreferrer"/, "a real link to WhatsApp");
+  assert.match(form, /Share \{name\} With Your Friend\. Add Note If You Like \(Optional\)\./);
+  assert.match(form, /This opens WhatsApp\. Nothing is posted anywhere\./);
+  assert.match(form, /Eg\. Yeta Ko Jhol Momo Babal Chha Yaar, Yeta Aauda Try Gar!/);
+  assert.ok(!/fetch\(|supabase|lib\/sync\/(merchants|qr|hubToken)/.test(form), "the form sends nothing to us but a tap count");
+  assert.match(form, /navigator\.sendBeacon\("\/api\/sync\/event", new Blob\(\[JSON\.stringify\(\{ slug, type: "hub_friend_send" \}\)\]/, "only the business and the event, never the note");
+  assert.match(form, /onClick=\{\(\) => reportSend\(slug\)\}/);
+  assert.ok(!/preventDefault/.test(form), "WhatsApp always opens: counting never gets in the way");
+  assert.ok(!/JSON\.stringify\([^)]*(note|message|clean)/.test(form), "the words are never sent to us");
+  assert.ok(!/<[^>]*(dangerouslySetInnerHTML)/.test(form + page));
+});
+
+test("every hub page has the same top, and the logo is the real one in white", () => {
+  for (const file of ["app/hub/[slug]/page.js", "app/hub/[slug]/note/page.js", "app/hub/[slug]/friend/page.js"]) {
+    assert.match(read(file), /<HubHeader name=\{facts\.name\} kindName=\{facts\.kindName\} area=\{facts\.area\} \/>/, file);
+  }
+  const header = read("app/hub/[slug]/HubHeader.js");
+  assert.match(header, /You&rsquo;re at/);
+  assert.match(header, /src="\/kastochha-logo-white\.svg"/);
+  const original = read("public/kastochha-logo.svg");
+  const white = read("public/kastochha-logo-white.svg");
+  assert.equal(white, original.replace(/fill="#2B3F8C"/gi, 'fill="#FFFFFF"').replace(/fill="#D1232A"/gi, 'fill="#FF5058"'), "the white logo is the real logo with its colours changed, and nothing else");
 });
 
 test("the admin shows each code's address, so a code is never printed blind", () => {
@@ -585,4 +669,41 @@ test("the code is made on the server: the create route hands the browser's words
   assert.ok(!/(data|body)\??\.(code|id|active|merchant_id)/.test(route.replace(/\/\/.*$/gm, "")), "the route reads something other than the label from the request");
   const helper = read("lib/sync/qr.js");
   assert.match(helper, /code: generate\(\), label, active: true/);
+});
+
+test("a visitor from the QR hub is told apart by one marker in the link, and nobody else is", () => {
+  const { cameFromHub, thanksPath } = hubArrival;
+  assert.equal(cameFromHub("?from=hub"), true);
+  assert.equal(cameFromHub("?x=1&from=hub"), true);
+  for (const other of ["", "?from=google", "?from=hubs", "?from=", "?c=ABCD", null, undefined, 5]) assert.equal(cameFromHub(other), false, String(other));
+  assert.equal(thanksPath("himal-brew-house"), "/hub/himal-brew-house/thanks");
+  assert.equal(thanksPath("a b/c"), "/hub/a%20b%2Fc/thanks", "whatever it is given, it stays one address");
+});
+
+test("the writing box comes into view and takes the cursor for hub visitors only, and the page they leave for is the thank-you", () => {
+  const arrival = read("app/discussions/[slug]/HubArrival.js");
+  assert.match(arrival, /^"use client";/);
+  assert.match(arrival, /if \(!cameFromHub\(window\.location\.search\)\) return undefined;/, "nothing happens without the marker");
+  assert.match(arrival, /box\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(arrival, /catch \{/, "a nicety, never a requirement");
+  assert.ok(!/fetch\(|sendBeacon|supabase/.test(arrival), "it sends nothing");
+  const page = read("app/discussions/[slug]/page.js");
+  assert.equal((page.match(/<HubArrival \/>/g) || []).length, 2, "on a business page with posts and on one with none");
+  for (const file of ["FirstPostComposer.js", "ThreadClient.js"]) {
+    const source = read(`app/discussions/[slug]/${file}`);
+    assert.match(source, /if \(businessSlug && cameFromHub\(window\.location\.search\)\) \{\s*window\.location\.assign\(thanksPath\(businessSlug\)\);/, `${file}: only a hub visitor is sent to the thank-you page`);
+  }
+  assert.match(read("app/discussions/[slug]/FirstPostComposer.js"), /<GoogleCopyCard text=\{posted\}/, "everyone else still gets what they always got");
+});
+
+test("the thank-you page is public, private from search, stores nothing, and links back to the menu and the discussion", () => {
+  const page = read("app/hub/[slug]/thanks/page.js");
+  assert.match(page, /robots: \{ index: false, follow: false \}/);
+  assert.match(page, /if \(!merchant\) notFound\(\)/);
+  assert.match(page, /redirect\(`\/hub\/\$\{merchant\.slug\}\/thanks`\)/, "one address, whatever case was typed");
+  assert.ok(!/requireRole|auth\(\)|currentUser|createServerSupabase|\.insert\(|fetch\(|dangerouslySetInnerHTML/.test(page), "no login, and nothing is written");
+  assert.match(page, /<HubHeader name=\{facts\.name\} kindName=\{facts\.kindName\} area=\{facts\.area\} \/>/);
+  assert.match(page, /Back to the menu/);
+  assert.match(page, /Your Experience Has Been Shared On KastoChha\./);
+  assert.match(page, /href=\{`\/discussions\/\$\{merchant\.topic_slug\}`\}/, "the discussion link carries no marker");
 });

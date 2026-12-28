@@ -540,7 +540,8 @@ test("the note page and form: private, no login, a hidden trap, and the words on
   assert.match(form, /body: JSON\.stringify\(\{ slug, note, contact, website \}\)/);
   assert.match(form, /name="website" tabIndex=\{-1\} autoComplete="off"/);
   assert.match(form, /aria-hidden="true"/);
-  assert.match(form, /It is never posted\./);
+  assert.match(form, /Shh! This Is A Secret\. Only Authorized People See It\. Tell Us!/);
+  assert.match(form, /Private - Not Posted Anywhere/);
   assert.match(form, /maxLength=\{NOTE_MAX\}/);
   assert.match(form, /maxLength=\{CONTACT_MAX\}/);
   assert.ok(!/supabase|node:crypto|lib\/sync\/(merchants|hubToken|qr)/.test(form), "nothing server-only reaches the browser");

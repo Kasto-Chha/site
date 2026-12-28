@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import GoogleCopyCard from "./GoogleCopyCard";
 import useRequireSignIn from "../../components/useRequireSignIn";
 import { verdictTone } from "../../../lib/topics";
+import { cameFromHub, thanksPath } from "../../../lib/sync/hubArrival";
 
 const VERDICT_OPTIONS = ["Ramro chha", "Thikai chha", "Naramro chha"];
 
@@ -56,6 +57,11 @@ export default function FirstPostComposer({ slug, postTitle, category, businessN
       const saved = await response.json().catch(() => ({}));
       setText("");
       setVerdict("");
+      // Someone who came from the QR hub goes on to its thank-you page. Everyone else sees what they always saw.
+      if (businessSlug && cameFromHub(window.location.search)) {
+        window.location.assign(thanksPath(businessSlug));
+        return;
+      }
       // A business with a Google link gets the offer before the page changes under the visitor, and the offer is what to
       // bring into view; otherwise the page refreshes and the new post is.
       if (googleUrl) {

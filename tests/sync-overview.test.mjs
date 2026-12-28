@@ -219,7 +219,7 @@ test("last 7 days: exact totals for every kind of event", () => {
   const o = build("7d");
   assert.equal(o.rangeLabel, "Last 7 days");
   assert.equal(o.totals.scans, 5, "4 with a table, 1 whose table is unknown (days 0.5, 1, 2, 3, 6.9)");
-  assert.deepEqual(o.totals.taps, { share: 2, ask: 0, google: 1, copy: 0, maps: 0, note: 0 });
+  assert.deepEqual(o.totals.taps, { share: 2, ask: 0, google: 1, copy: 0, maps: 0, note: 0, friend: 0, friendSend: 0 });
   assert.equal(o.totals.tapsTotal, 3);
   assert.deepEqual(o.totals.badge, { open: 1, share: 1, ask: 0 });
   assert.equal(o.totals.badgeClicks, 1);
@@ -231,13 +231,13 @@ test("last 30 days and all time widen the same counts, exactly", () => {
   const m = build("30d");
   assert.equal(m.rangeLabel, "Last 30 days");
   assert.equal(m.totals.scans, 8, "A: 0.5, 1, 2, 3, 6.9, 10, 25 days (7) and C: 12 days (1)");
-  assert.deepEqual(m.totals.taps, { share: 3, ask: 0, google: 1, copy: 0, maps: 1, note: 0 });
+  assert.deepEqual(m.totals.taps, { share: 3, ask: 0, google: 1, copy: 0, maps: 1, note: 0, friend: 0, friendSend: 0 });
   assert.deepEqual(m.totals.badge, { open: 1, share: 1, ask: 1 });
   assert.deepEqual(m.totals.posts, { experiences: 2, questions: 2, visited: 0 });
   const all = build("all");
   assert.equal(all.rangeLabel, "All time");
   assert.equal(all.totals.scans, 9, "adds the scan 45 days ago");
-  assert.deepEqual(all.totals.taps, { share: 3, ask: 0, google: 1, copy: 0, maps: 1, note: 0 });
+  assert.deepEqual(all.totals.taps, { share: 3, ask: 0, google: 1, copy: 0, maps: 1, note: 0, friend: 0, friendSend: 0 });
   assert.deepEqual(all.totals.badge, { open: 2, share: 1, ask: 1 }, "adds the open 50 days ago");
   assert.deepEqual(all.totals.posts, { experiences: 3, questions: 2, visited: 0 }, "adds the post 100 days ago");
 });
@@ -567,4 +567,18 @@ test("the chart's words are ordinary text, not text inside a picture that shrink
   assert.match(chart, /className="ov-chart-meta"/);
   assert.match(chart, /className="ov-chart-axis"/);
   assert.match(chart, /role="img" aria-label=\{label\}/);
+});
+
+test("a Tell A Friend swipe is counted with the other hub taps", () => {
+  const o = buildOverview({ merchants: [A], qrCodes: [], events: [ev("mA", "hub_friend", ago(1)), ev("mA", "hub_friend", ago(2)), ev("mA", "hub_share", ago(1))], posts: [], range: "7d", now: NOW });
+  assert.equal(o.totals.taps.friend, 2);
+  assert.equal(o.totals.tapsTotal, 3, "the total counts it");
+  assert.equal(o.rows.find((r) => r.id === "mA").taps, 3);
+});
+
+test("a tap on Share on WhatsApp is counted on its own, and in the total", () => {
+  const o = buildOverview({ merchants: [A], qrCodes: [], events: [ev("mA", "hub_friend", ago(1)), ev("mA", "hub_friend", ago(1)), ev("mA", "hub_friend_send", ago(1))], posts: [], range: "7d", now: NOW });
+  assert.equal(o.totals.taps.friend, 2, "swipes");
+  assert.equal(o.totals.taps.friendSend, 1, "taps on Share on WhatsApp");
+  assert.equal(o.totals.tapsTotal, 3);
 });

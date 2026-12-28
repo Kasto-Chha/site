@@ -81,12 +81,23 @@ test("the migration adds the badge events, drops the old public list, and can be
   assert.match(sql, /drop constraint if exists sync_events_type_check;/);
   assert.match(sql, /add constraint sync_events_type_check check \(event_type in \(/);
   const listed = sql.match(/event_type in \(([^)]*)\)/s)[1].match(/'([a-z_]+)'/g).map((t) => t.replace(/'/g, "")).sort();
-  assert.deepEqual(listed, [...EVENT_TYPES].sort(), "the database accepts exactly what the code knows");
+  assert.deepEqual(listed, EVENT_TYPES.filter((t) => !t.startsWith("hub_friend")).sort(), "when this migration ran, the database accepted exactly what the code knew (the Tell A Friend events came later, in 0040)");
   assert.match(sql, /to_regclass\('public\.badge_businesses'\) is not null/, "safe when the old table was never created");
   assert.match(sql, /drop policy if exists "public read" on public\.badge_businesses/);
   assert.ok(!/drop table|delete from|truncate/i.test(sql), "the old table and its rows are left for you to remove by hand");
   const files = fs.readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).sort();
   assert.ok(files.indexOf("0022_sync_badge_events.sql") > files.indexOf("0021_sync_thread_title.sql"));
+});
+
+test("the migration for the Tell A Friend events adds them to the list, drops and recreates only that rule, and can be run again", () => {
+  const sql = fs.readFileSync("supabase/migrations/0040_sync_hub_friend_event.sql", "utf8").replace(/--.*$/gm, "");
+  assert.match(sql, /drop constraint if exists sync_events_type_check;/);
+  assert.match(sql, /add constraint sync_events_type_check check \(event_type in \(/);
+  const listed = sql.match(/event_type in \(([^)]*)\)/s)[1].match(/'([a-z_]+)'/g).map((t) => t.replace(/'/g, "")).sort();
+  assert.deepEqual(listed, [...EVENT_TYPES].sort(), "the database accepts exactly what the code knows");
+  assert.ok(!/drop table|delete from|truncate|create table|alter column/i.test(sql), "nothing but the one rule changes");
+  const files = fs.readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).sort();
+  assert.ok(files.indexOf("0040_sync_hub_friend_event.sql") > files.indexOf("0039_sync_billing.sql"));
 });
 
 // ---------- the snippet and the answer ----------

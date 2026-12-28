@@ -151,7 +151,7 @@ To stop someone being an operator, press **Remove operator** on the Team page: t
 ## Onboard a café
 
 1. **Tag it.** `/admin/sync/new`: its name, area and type (for type Other, write what it is). Add its Google place ID if it has one: that builds its Google review and Maps links.
-2. **Look at its hub** on a phone: `/hub/<its-address>`. You should see Share your experience, Ask a question and Send a private note, and Google options if it has links.
+2. **Look at its hub** on a phone: `/hub/<its-address>`. You should see Share Your Experience, Send Us Private Note and Tell A Friend, and Rate On Google if it has a Google review link. The buttons are swiped to the right, not tapped.
 3. **Make its QR cards.** Open the business from `/admin/sync/businesses`, then QR codes: one for the counter, one for each table or place, each with a label. Download the print sheet (A5 PDF). At most 30 cards per business.
 4. **Print, place, and scan each one with a real phone camera.** A printed card has not been tested by a camera in the build: do it every time. The hub should open, and the scan should appear in the Overview.
 5. **Website badge**, if it has a website: on its page, copy the badge line and send it to whoever looks after the site. Check it shows a red button at the bottom right.
