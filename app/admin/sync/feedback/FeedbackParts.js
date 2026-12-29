@@ -52,7 +52,7 @@ export function FeedbackNote({ note, age, busy, copied, onStatus, onCopy, onTask
 }
 
 // What is waiting to be sent to one business, as the message the team copies and sends on WhatsApp.
-export function DigestCard({ digest, busy, copied, onCopy, onSent }) {
+export function DigestCard({ digest, busy, copied, onCopy, onOpen, onSent }) {
   return (
     <section className="ov-card ov-pad fb-digest">
       <h3>{digest.name}</h3>
@@ -60,9 +60,11 @@ export function DigestCard({ digest, busy, copied, onCopy, onSent }) {
         {digest.count} private {digest.count === 1 ? "note" : "notes"} waiting{digest.urgent > 0 ? `, ${digest.urgent} urgent` : ""}. The team sends this on WhatsApp.
       </p>
       <pre className="fb-digest-text">{digest.text}</pre>
+      {onOpen && !digest.whatsapp ? <p className="ov-note" style={{ margin: "0 0 10px" }}>No WhatsApp number is saved for this business, so WhatsApp will ask you who to send it to. Save it on the business&apos;s Google tab.</p> : null}
       <div className="fb-actions">
+        {onOpen ? <button type="button" className="btn-red" onClick={() => onOpen(digest)} disabled={busy}>Open WhatsApp</button> : null}
         <button type="button" className="btn-outline" onClick={() => onCopy(digest)} disabled={busy}>Copy digest</button>
-        <button type="button" className="btn-red" onClick={() => onSent(digest)} disabled={busy}>Mark all sent</button>
+        <button type="button" className="btn-outline" onClick={() => onSent(digest)} disabled={busy}>Mark all sent</button>
         {copied ? <span className="fb-copied" role="status">{copied}</span> : null}
       </div>
     </section>
