@@ -48,7 +48,12 @@ export default async function SyncFeedbackPage({ searchParams }) {
       if (!byBusiness.has(note.merchant_id)) byBusiness.set(note.merchant_id, { merchantId: note.merchant_id, name, notes: [] });
       byBusiness.get(note.merchant_id).notes.push(note);
     }
-    digests = [...byBusiness.values()].map((d) => ({ merchantId: d.merchantId, name: d.name, count: d.notes.length, urgent: d.notes.filter((n) => n.is_urgent).length, text: buildDigest({ businessName: d.name, notes: d.notes }) }));
+    // The owner's saved WhatsApp number, so "Open WhatsApp" goes straight to them. If it cannot be read (migration 0037 not run) the
+    // digests still show and WhatsApp simply asks who to send to.
+    const numbers = new Map();
+    const owners = byBusiness.size ? await supabase.from("sync_merchants").select("id, owner_whatsapp").in("id", [...byBusiness.keys()]) : { data: [] };
+    if (!owners.error) for (const row of owners.data || []) numbers.set(row.id, row.owner_whatsapp || "");
+    digests = [...byBusiness.values()].map((d) => ({ merchantId: d.merchantId, name: d.name, whatsapp: numbers.get(d.merchantId) || "", count: d.notes.length, urgent: d.notes.filter((n) => n.is_urgent).length, text: buildDigest({ businessName: d.name, notes: d.notes }) }));
   } catch (loadError) {
     // Never shown as an empty inbox: "no notes" must not be what a failed read looks like.
     console.error("Sync feedback failed:", loadError?.message || loadError);

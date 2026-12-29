@@ -714,3 +714,15 @@ test("a touch the phone cancels is never counted as a finished swipe", () => {
   assert.match(list, /onPointerCancel=\{\(event\) => onUp\(event, true\)\}/, "a cancel is told apart from a lift");
   assert.match(list, /if \(!cancelled && a\.dx > a\.max \* SWIPE_AT\) \{\s*complete\(a\);/, "only a real lift past the line completes");
 });
+
+test("the digest card opens WhatsApp from a button, never from a link, and goes to the owner's saved number", () => {
+  const parts = read("app/admin/sync/feedback/FeedbackParts.js");
+  const inbox = read("app/admin/sync/feedback/FeedbackInbox.js");
+  const page = read("app/admin/sync/feedback/page.js");
+  assert.match(parts, /<button type="button" className="btn-red" onClick=\{\(\) => onOpen\(digest\)\}[^>]*>Open WhatsApp<\/button>/);
+  const card = parts.slice(parts.indexOf("export function DigestCard"));
+  assert.ok(!/href=/.test(card), "no link on the digest card carries a note: the site's analytics records the address of every clicked outbound link");
+  assert.match(inbox, /window\.open\(whatsappLink\(digest\.whatsapp, digest\.text\), "_blank", "noopener,noreferrer"\)/);
+  assert.match(page, /select\("id, owner_whatsapp"\)/, "the owner's saved number goes with each digest");
+  assert.match(page, /if \(!owners\.error\)/, "a number that cannot be read never hides the digests");
+});

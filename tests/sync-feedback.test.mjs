@@ -163,6 +163,18 @@ test("a digest is numbered, urgent first then oldest first, and ends with the re
   assert.match(DIGEST_REMINDER, /public posts are never removed on request, and no rewards for reviews/);
 });
 
+test("a digest and a forwarded note carry the customer's contact, only when they left one, on one line", () => {
+  const notes = [
+    { message: "Slow delivery.", contact: "  9714038455 ", is_urgent: false, created_at: iso(NOW - 2 * HOUR) },
+    { message: "Nice oil.", contact: null, is_urgent: false, created_at: iso(NOW - 1 * HOUR) },
+    { message: "Smell is strong.", contact: "a@b.com\nor call", is_urgent: false, created_at: iso(NOW) }
+  ];
+  assert.equal(buildDigest({ businessName: "Yachu", notes }), ["Private notes for Yachu", "", "1. Slow delivery.", "   Reach them: 9714038455", "2. Nice oil.", "3. Smell is strong.", "   Reach them: a@b.com or call", "", DIGEST_REMINDER].join("\n"));
+  const one = forwardText({ businessName: "Yachu", note: { message: "Slow delivery.", contact: "9714038455", is_urgent: false, created_at: iso(NOW) }, now: NOW });
+  assert.equal(one, `Private note for Yachu, just now:\n\nSlow delivery.\n\nReach them: 9714038455\n\n${DIGEST_REMINDER}`);
+  assert.ok(!forwardText({ businessName: "Yachu", note: { message: "x", contact: "", is_urgent: false, created_at: iso(NOW) }, now: NOW }).includes("Reach them"));
+});
+
 test("a single note can be forwarded on its own, with its age and the reminder", () => {
   const text = forwardText({ businessName: "Momo Hub", note: { message: "Cold momo.", is_urgent: true, created_at: iso(NOW - 3 * HOUR) }, now: NOW });
   assert.equal(text, `Private note for Momo Hub (Urgent), 3 h ago:\n\nCold momo.\n\n${DIGEST_REMINDER}`);

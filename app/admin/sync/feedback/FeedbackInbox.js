@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { DigestCard, FeedbackNote } from "./FeedbackParts";
 import { forwardText } from "../../../../lib/sync/feedback";
+import { whatsappLink } from "../../../../lib/sync/ownerMessage";
 
 // The inbox's buttons. The notes come first (the urgent ones are on top: that is what the team triages), then the
 // digests to send, as in the design. Nothing is kept here: every change goes to the server, and then the page is read again
@@ -69,6 +70,12 @@ export default function FeedbackInbox({ notes, digests }) {
     setTimeout(() => setCopied((c) => ({ ...c, [key]: "" })), 2500);
   }
 
+  // Opened from the tap itself, and from a button on purpose: the notes are in the address, and the site's analytics records the address
+  // of every clicked outbound link.
+  function openWhatsApp(digest) {
+    window.open(whatsappLink(digest.whatsapp, digest.text), "_blank", "noopener,noreferrer");
+  }
+
   return (
     <>
       {message ? <div className="ov-banner" role="alert">{message}</div> : null}
@@ -100,6 +107,7 @@ export default function FeedbackInbox({ notes, digests }) {
               busy={busy === digest.merchantId}
               copied={copied[digest.merchantId]}
               onCopy={() => copy(digest.merchantId, digest.text)}
+              onOpen={openWhatsApp}
               onSent={() => run(digest.merchantId, () => call("/api/admin/sync/feedback/digest", "POST", { merchantId: digest.merchantId }))}
             />
           ))}
