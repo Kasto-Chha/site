@@ -115,36 +115,6 @@
   font-size: 14px;
 }
 
-.biz-copy {
-  background: var(--card);
-  border: 1px solid var(--border2);
-  border-radius: 14px;
-  padding: 18px 22px;
-  margin: 0 0 18px;
-}
-
-.biz-copy h2 {
-  margin: 0 0 4px;
-  font-size: 20px;
-}
-
-.biz-copy p {
-  margin: 0 0 12px;
-  color: #5f5a50;
-  font-size: 14px;
-}
-
-.biz-copy-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.biz-copy-note {
-  margin: 12px 0 0;
-}
-
 .biz-questions {
   margin: 0 0 18px;
 }

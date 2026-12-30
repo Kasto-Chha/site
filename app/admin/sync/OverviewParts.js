@@ -124,10 +124,7 @@ export function ActivityBars({ totals }) {
   const items = [
     ["QR scans", totals.scans],
     ["Hub: Share your experience tapped", totals.taps.share],
-    ["Hub: Ask a question tapped", totals.taps.ask],
     ["Hub: Review on Google tapped", totals.taps.google],
-    ["Copy my text and open Google tapped", totals.taps.copy],
-    ["Hub: Find us on Google Maps tapped", totals.taps.maps],
     ["Hub: Send a private note tapped", totals.taps.note],
     ["Hub: Tell A Friend tapped", totals.taps.friend],
     ["Hub: Shared on WhatsApp", totals.taps.friendSend],

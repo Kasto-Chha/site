@@ -26,13 +26,14 @@ test("the top bar uses it, and the sign-in page still honours a return address",
   assert.match(read("app/sign-in/[[...sign-in]]/page.js"), /fallbackRedirectUrl="\/"/, "the fallback only applies when no redirect_url is given");
 });
 
-// ---------- item 5: the Google card warns about an earlier review ----------
+// ---------- item 5: there is no "copy my text and open Google" card ----------
 
-test("the Google card says Google keeps one review per person for each place, so nobody is surprised by their earlier one", () => {
-  const card = read("app/discussions/[slug]/GoogleCopyCard.js");
-  assert.match(card, /Google keeps one review per person for each place\./);
-  assert.match(card, /Google will open your\s+earlier review for editing instead of a new one\./);
-  assert.ok(card.indexOf("Google keeps one review") < card.indexOf("<textarea"), "it is read before the button, not after");
+test("nothing offers to copy a visitor's words into Google: KastoChha and Google are two separate places", () => {
+  assert.ok(!fs.existsSync("app/discussions/[slug]/GoogleCopyCard.js"));
+  assert.ok(!fs.existsSync("lib/sync/googleCopy.js"));
+  for (const file of ["FirstPostComposer.js", "ThreadClient.js", "page.js"]) {
+    assert.ok(!/GoogleCopyCard|google-copy-card|googleUrl/.test(read(`app/discussions/[slug]/${file}`)), file);
+  }
 });
 
 // ---------- item 7: the audit log is closed to the public key ----------

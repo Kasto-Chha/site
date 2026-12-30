@@ -189,7 +189,6 @@ export default async function DiscussionThreadPage({ params }) {
               category={biz.category}
               businessName={biz.name}
               businessSlug={merchant.slug}
-              googleUrl={biz.reviewUrl}
             />
             <AskComposer slug={slug} postTitle={pinnedTitle(merchant)} category={biz.category} businessName={biz.name} defaultOpen />
             <SharePanel url={`/discussions/${slug}`} text={biz.title} heading="Share this business" />
@@ -275,7 +274,6 @@ export default async function DiscussionThreadPage({ params }) {
                   myVotes={myVotes}
                   displayTitle={biz.title}
                   displayCategory={biz.category}
-                  googleUrl={biz.reviewUrl}
                   businessSlug={merchant.slug}
                   ownerReplies={ownerReplies}
                   ownerName={biz.name}

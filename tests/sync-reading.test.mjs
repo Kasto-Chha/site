@@ -71,19 +71,18 @@ test("it can be cancelled, and a missing id or page does nothing", async () => {
 
 test("every kind of posting asks for the new item to be brought into view, and every such item has the address it looks for (patch 11a, fix 3)", () => {
   const thread = read("app/discussions/[slug]/ThreadClient.js");
-  assert.match(thread, /setLastPost\(summary\);\s*revealWhenPresent\("google-copy-card"\);/);
-  assert.match(thread, /\} else if \(data\?\.review\?\.id\) \{\s*revealWhenPresent\(`exp-\$\{data\.review\.id\}`\);/);
+  assert.ok(!/google-copy-card|GoogleCopyCard/.test(thread), "no Google offer after a post");
+  assert.match(thread, /if \(data\?\.review\?\.id\) \{\s*revealWhenPresent\(`exp-\$\{data\.review\.id\}`\);/);
   assert.equal((thread.match(/revealWhenPresent\(`reply-\$\{result\.data\.reply\.id\}`\)/g) || []).length, 2, "an owner's reply, new and edited");
   assert.match(read("app/discussions/[slug]/AskComposer.js"), /if \(saved\?\.review\?\.id\) revealWhenPresent\(`q-\$\{saved\.review\.id\}`\);/);
   const first = read("app/discussions/[slug]/FirstPostComposer.js");
-  assert.match(first, /setPosted\(summary\);\s*revealWhenPresent\("google-copy-card"\);/);
+  assert.ok(!/google-copy-card|GoogleCopyCard/.test(first), "no Google offer after a post");
   assert.match(first, /if \(saved\?\.review\?\.id\) revealWhenPresent\(`exp-\$\{saved\.review\.id\}`\);/);
   assert.match(read("app/components/useExperienceEdits.js"), /revealWhenPresent\(`exp-\$\{id\}`\)/);
   const note = read("app/hub/[slug]/note/NoteForm.js");
   assert.match(note, /state === "sent" \? revealWhenPresent\("note-thanks"\)/);
   assert.match(note, /id="note-thanks"/);
   // The addresses those calls look for.
-  assert.match(read("app/discussions/[slug]/GoogleCopyCard.js"), /id="google-copy-card"/);
   assert.match(read("app/discussions/[slug]/BusinessQuestions.js"), /id=\{`q-\$\{q\.id\}`\}/);
   assert.match(read("app/components/OwnerReply.js"), /id=\{`reply-\$\{reply\.id\}`\}/);
   assert.match(read("app/components/TopicThread.js"), /id=\{`exp-\$\{exp\.id\}`\}/);

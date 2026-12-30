@@ -4,7 +4,6 @@ import { useState } from "react";
 import { revealWhenPresent } from "../../../lib/revealNew";
 import { useRouter } from "next/navigation";
 
-import GoogleCopyCard from "./GoogleCopyCard";
 import useRequireSignIn from "../../components/useRequireSignIn";
 import { verdictTone } from "../../../lib/topics";
 import { cameFromHub, thanksPath } from "../../../lib/sync/hubArrival";
@@ -16,14 +15,12 @@ const VERDICT_OPTIONS = ["Ramro chha", "Thikai chha", "Naramro chha"];
 // instead. It posts under `postTitle`, the title pinned when the business was tagged: that
 // is the title that makes the thread's own address, so the post lands in this thread and
 // not in a new one. Once it is posted the page refreshes into the ordinary thread view.
-export default function FirstPostComposer({ slug, postTitle, category, businessName, businessSlug = "", googleUrl = "" }) {
+export default function FirstPostComposer({ slug, postTitle, category, businessName, businessSlug = "" }) {
   const router = useRouter();
   const [text, setText] = useState("");
   const [verdict, setVerdict] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  // The words just posted, held so the "copy my text and open Google" offer can use them.
-  const [posted, setPosted] = useState("");
 
   const requireSignIn = useRequireSignIn({
     draftKey: `thread:${slug}`,
@@ -62,15 +59,9 @@ export default function FirstPostComposer({ slug, postTitle, category, businessN
         window.location.assign(thanksPath(businessSlug));
         return;
       }
-      // A business with a Google link gets the offer before the page changes under the visitor, and the offer is what to
-      // bring into view; otherwise the page refreshes and the new post is.
-      if (googleUrl) {
-        setPosted(summary);
-        revealWhenPresent("google-copy-card");
-      } else {
-        router.refresh();
-        if (saved?.review?.id) revealWhenPresent(`exp-${saved.review.id}`);
-      }
+      // The page refreshes and the new post is brought into view.
+      router.refresh();
+      if (saved?.review?.id) revealWhenPresent(`exp-${saved.review.id}`);
     } catch {
       setError("Could not post your experience. Try again.");
     } finally {
@@ -86,17 +77,6 @@ export default function FirstPostComposer({ slug, postTitle, category, businessN
       return;
     }
     send(summary, verdict);
-  }
-
-  if (posted) {
-    return (
-      <div id="share">
-        <GoogleCopyCard text={posted} googleUrl={googleUrl} businessSlug={businessSlug} onClose={() => router.refresh()} />
-        <p>
-          <button type="button" className="biz-btn" onClick={() => router.refresh()}>See the discussion</button>
-        </p>
-      </div>
-    );
   }
 
   return (

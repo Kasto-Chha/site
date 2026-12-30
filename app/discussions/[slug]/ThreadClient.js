@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 
 import BusinessQuestions from "./BusinessQuestions";
-import GoogleCopyCard from "./GoogleCopyCard";
 import { cameFromHub, thanksPath } from "../../../lib/sync/hubArrival";
 import { revealWhenPresent } from "../../../lib/revealNew";
 import { newPostByOpener } from "../../../lib/publicPosts";
@@ -20,7 +19,7 @@ import { buildTopics } from "../../../lib/topics";
 // A business thread shows the business's name and category (displayTitle, displayCategory)
 // in place of the first post's. That is for the eye only: a reply is always sent under the
 // thread's own title (the first post's), because that is what makes the thread's address.
-export default function ThreadClient({ reviews = [], threadSlug, myVotes = {}, displayTitle = "", displayCategory = "", googleUrl = "", businessSlug = "", ownerReplies = {}, ownerName = "", canReplyAsOwner = false, canModerate = false }) {
+export default function ThreadClient({ reviews = [], threadSlug, myVotes = {}, displayTitle = "", displayCategory = "", businessSlug = "", ownerReplies = {}, ownerName = "", canReplyAsOwner = false, canModerate = false }) {
   const { items, setItems, handleVote, voteOf, isPending, errorFor } = useReviewVotes(
     reviews,
     myVotes
@@ -32,7 +31,6 @@ export default function ThreadClient({ reviews = [], threadSlug, myVotes = {}, d
   // into the thread it was written for.
   const [restoredReply, setRestoredReply] = useState(null);
   // On a business's page with a Google link: the words just posted, so "copy my text and open Google" can be offered.
-  const [lastPost, setLastPost] = useState("");
   // On a business's page: the business's replies by the post they answer, and the calls that change them.
   const [replies, setReplies] = useState(ownerReplies);
   const requireSignIn = useRequireSignIn({
@@ -87,12 +85,8 @@ export default function ThreadClient({ reviews = [], threadSlug, myVotes = {}, d
         window.location.assign(thanksPath(businessSlug));
         return { ok: true };
       }
-      // The Google card, when there is one, repeats the words just posted and holds the next step, so it is what to bring
-      // into view; otherwise the new post itself.
-      if (googleUrl && summary) {
-        setLastPost(summary);
-        revealWhenPresent("google-copy-card");
-      } else if (data?.review?.id) {
+      // The new post is brought into view.
+      if (data?.review?.id) {
         revealWhenPresent(`exp-${data.review.id}`);
       }
       return { ok: true };
@@ -187,12 +181,5 @@ export default function ThreadClient({ reviews = [], threadSlug, myVotes = {}, d
     thread
   );
 
-  // No Google offer showing: nothing more to add.
-  if (!googleUrl || !lastPost) return withQuestions;
-  return (
-    <>
-      <GoogleCopyCard text={lastPost} googleUrl={googleUrl} businessSlug={businessSlug} onClose={() => setLastPost("")} />
-      {withQuestions}
-    </>
-  );
+  return withQuestions;
 }

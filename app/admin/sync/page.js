@@ -125,7 +125,7 @@ export default async function SyncOverviewPage({ searchParams }) {
             <StatTile
               label="Hub taps"
               value={formatCount(data.totals.tapsTotal)}
-              sub={`Share ${formatCount(data.totals.taps.share)} · Ask ${formatCount(data.totals.taps.ask)} · Google ${formatCount(data.totals.taps.google + data.totals.taps.copy)} · Maps ${formatCount(data.totals.taps.maps)} · Note ${formatCount(data.totals.taps.note)} · Friend ${formatCount(data.totals.taps.friend)} · WhatsApp ${formatCount(data.totals.taps.friendSend)}`}
+              sub={`Share ${formatCount(data.totals.taps.share)} · Google ${formatCount(data.totals.taps.google)} · Note ${formatCount(data.totals.taps.note)} · Friend ${formatCount(data.totals.taps.friend)} · WhatsApp ${formatCount(data.totals.taps.friendSend)}`}
             />
             <StatTile label="Website badge opens" value={formatCount(data.totals.badge.open)} sub={`${formatCount(data.totals.badgeClicks)} clicked a link`} />
             <StatTile

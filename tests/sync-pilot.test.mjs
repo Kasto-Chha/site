@@ -172,7 +172,7 @@ test("the activity report is the Overview's own numbers, plus replies and notes,
     assert.deepEqual([r["QR scans"], r["Hub taps"], r["Website badge opens"], r["Website badge clicks"], r.Experiences, r.Questions, r["Visited posts"], r["QR cards switched on"], r.Status, r.Range], [o.scans, o.taps, o.badgeOpens, o.badgeClicks, o.experiences, o.questions, o.visited, o.activeCodes, o.status.label, "Last 7 days"].map(String), r.Business);
   }
   const himal = rows[0];
-  assert.deepEqual([himal["QR scans"], himal["Hub taps"], himal["Website badge opens"], himal.Experiences, himal.Questions, himal["Visited posts"], himal["Business replies"], himal["Private notes"]], ["3", "4", "2", "2", "1", "1", "1", "1"], "the 10-day-old note and the 20-day-old scan are outside a week");
+  assert.deepEqual([himal["QR scans"], himal["Hub taps"], himal["Website badge opens"], himal.Experiences, himal.Questions, himal["Visited posts"], himal["Business replies"], himal["Private notes"]], ["3", "2", "2", "2", "1", "1", "1", "1"], "the 10-day-old note and the 20-day-old scan are outside a week");
   assert.equal(out.suffix, "7d");
 });
 
