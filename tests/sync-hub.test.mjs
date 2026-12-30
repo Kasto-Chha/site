@@ -693,7 +693,7 @@ test("the writing box comes into view and takes the cursor for hub visitors only
     const source = read(`app/discussions/[slug]/${file}`);
     assert.match(source, /if \(businessSlug && cameFromHub\(window\.location\.search\)\) \{\s*window\.location\.assign\(thanksPath\(businessSlug\)\);/, `${file}: only a hub visitor is sent to the thank-you page`);
   }
-  assert.match(read("app/discussions/[slug]/FirstPostComposer.js"), /<GoogleCopyCard text=\{posted\}/, "everyone else still gets what they always got");
+  assert.match(read("app/discussions/[slug]/FirstPostComposer.js"), /router\.refresh\(\);\s*if \(saved\?\.review\?\.id\) revealWhenPresent/, "everyone else sees their new post, and nothing is offered after it");
 });
 
 test("the thank-you page is public, private from search, stores nothing, and links back to the menu and the discussion", () => {

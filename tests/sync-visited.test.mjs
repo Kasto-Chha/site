@@ -15,7 +15,6 @@ const { POST: postRoute } = await import("../app/api/reviews/route.js");
 const { POST: tapRoute } = await import("../app/api/sync/event/route.js");
 const { VISIT_COOKIE_PREFIX, visitCookieName, readCookie, visitCookieFor, visitedCredit } = await import("../lib/sync/visited.js");
 const { signHubToken, verifyHubToken, HUB_TOKEN_TTL_SECONDS } = await import("../lib/sync/hubToken.js");
-const { copyAndOpenGoogle, COPY_WAIT_MS } = await import("../lib/sync/googleCopy.js");
 const { nepalDay, nepalDayStart, DAY, NEPAL_OFFSET_MS } = await import("../lib/sync/time.js");
 const { buildOverview } = await import("../lib/sync/overview.js");
 const { createServerSupabase } = await import("../lib/supabase/server.js");
@@ -417,59 +416,6 @@ test("a post cannot be counted by a visitor: post_created stays server-only", as
   assert.equal(events().length, 0);
 });
 
-// ---------- copy my text and open Google ----------
-
-function copyHarness({ clipboard, open, track } = {}) {
-  const log = [];
-  return {
-    log,
-    args: (over = {}) => ({
-      text: "Great coffee", url: "https://search.google.com/local/writereview?placeid=x", slug: "himal-brew-house", waitMs: 50,
-      clipboard: clipboard ?? { writeText: (t) => new Promise((resolve) => setTimeout(() => { log.push(["copy", t]); resolve(); }, 5)) },
-      open: open ?? ((...a) => { log.push(["open", ...a]); return null; }),
-      track: track ?? ((e) => log.push(["track", e])),
-      ...over
-    })
-  };
-}
-
-test("the words are copied FIRST and waited for, then Google opens, then the tap is counted", async () => {
-  const h = copyHarness();
-  const copied = await copyAndOpenGoogle(h.args());
-  assert.equal(copied, true);
-  assert.deepEqual(h.log.map((e) => e[0]), ["copy", "open", "track"], "a browser refuses a copy once a new tab has focus, so the copy must finish before the page opens");
-  assert.deepEqual(h.log[0], ["copy", "Great coffee"]);
-  assert.deepEqual(h.log[1], ["open", "https://search.google.com/local/writereview?placeid=x", "_blank", "noopener,noreferrer"]);
-  assert.deepEqual(h.log[2], ["track", { slug: "himal-brew-house", type: "google_copy" }]);
-});
-
-test("if the copy is refused, Google still opens, and the answer says it was not copied", async () => {
-  for (const clipboard of [{ writeText: () => Promise.reject(new Error("denied")) }, { writeText: () => { throw new Error("sync throw"); } }, {}, null]) {
-    const h = copyHarness({ clipboard });
-    assert.equal(await copyAndOpenGoogle({ ...h.args(), clipboard }), false);
-    assert.ok(h.log.some((e) => e[0] === "open"), "Google opened anyway");
-    assert.ok(h.log.some((e) => e[0] === "track"), "and the tap was counted");
-  }
-});
-
-test("a clipboard that never answers does not hold the visitor: Google opens after a short wait", async () => {
-  const h = copyHarness({ clipboard: { writeText: () => new Promise(() => {}) } });
-  const started = Date.now();
-  const copied = await copyAndOpenGoogle({ ...h.args(), clipboard: { writeText: () => new Promise(() => {}) }, waitMs: 30 });
-  assert.equal(copied, false);
-  assert.ok(Date.now() - started < 500, "it waited only the short time");
-  assert.ok(h.log.some((e) => e[0] === "open"));
-  assert.ok(COPY_WAIT_MS <= 1000, "a second at most, so the click is still fresh for a pop-up blocker");
-});
-
-test("a pop-up the browser blocks, or a counter that fails, break nothing", async () => {
-  const h = copyHarness({ open: () => { throw new Error("blocked"); }, track: () => { throw new Error("down"); } });
-  assert.equal(await copyAndOpenGoogle(h.args()), true, "the words were still copied");
-  const h2 = copyHarness();
-  await copyAndOpenGoogle(h2.args({ text: 12345 }));
-  assert.deepEqual(h2.log[0], ["copy", "12345"], "whatever it is given, it copies text");
-});
-
 // ---------- the Overview ----------
 
 test("the overview counts the new taps and the Visited posts, and only experiences can be Visited", () => {
@@ -485,11 +431,11 @@ test("the overview counts the new taps and the Visited posts, and only experienc
     ],
     range: "7d", now: NOW
   });
-  assert.deepEqual(o.totals.taps, { share: 1, ask: 2, google: 0, copy: 1, maps: 0, note: 0, friend: 0, friendSend: 0 });
-  assert.equal(o.totals.tapsTotal, 4);
+  assert.deepEqual(o.totals.taps, { share: 1, google: 0, note: 0, friend: 0, friendSend: 0 }, "old Ask, Maps and copy-to-Google taps are no longer shown");
+  assert.equal(o.totals.tapsTotal, 1);
   assert.deepEqual(o.totals.posts, { experiences: 2, questions: 1, visited: 1 }, "the old one is outside the week, and a question is never Visited");
   assert.equal(o.rows[0].visited, 1);
-  assert.equal(o.rows[0].taps, 4);
+  assert.equal(o.rows[0].taps, 1);
   assert.equal(buildOverview({ merchants: [m], qrCodes: [], events: [], posts: [{ topic_slug: A.topic_slug, kind: "experience", source: "qr", created_at: ago(40) }], range: "all", now: NOW }).totals.posts.visited, 1);
 });
 
@@ -525,30 +471,16 @@ test("the Visited mark is drawn on a post, both in a card's preview and in the f
   assert.match(read("app/components/businessChip.css"), /\.exp-visited/);
 });
 
-test("the Google offer is made after a post, on both ways of posting, and an ordinary thread renders as it did", () => {
+test("after a post nothing is offered but the post itself, on both ways of posting, and an ordinary thread renders as it did", () => {
   const client = read("app/discussions/[slug]/ThreadClient.js");
-  assert.match(client, /if \(googleUrl && summary\) \{\s*setLastPost\(summary\);/, "the offer is still made after a post (patch 11a also brings it into view)");
-  assert.match(client, /if \(!googleUrl \|\| !lastPost\) return withQuestions;/, "no offer showing: nothing is added");
-  assert.match(client, /const withQuestions = ownerName \?[\s\S]*: \(\s*thread\s*\);/, "an ordinary thread (no business) renders just the thread, exactly as before");
+  assert.ok(!/GoogleCopyCard|googleUrl|lastPost/.test(client), "no Google offer after a post");
+  assert.match(client, /const withQuestions = ownerName \?[\s\S]*: \(\s*thread\s*\);\s*return withQuestions;/, "an ordinary thread (no business) renders just the thread, exactly as before");
   const first = read("app/discussions/[slug]/FirstPostComposer.js");
-  assert.match(first, /if \(googleUrl\) \{\s*setPosted\(summary\);[\s\S]*?\} else \{\s*router\.refresh\(\);/, "offer for a business with a Google link, otherwise the page refreshes (patch 11a also brings the result into view)");
-  assert.match(first, /<GoogleCopyCard text=\{posted\}/);
+  assert.ok(!/GoogleCopyCard|googleUrl|setPosted/.test(first), "no Google offer after a first post");
+  assert.match(first, /router\.refresh\(\);\s*if \(saved\?\.review\?\.id\) revealWhenPresent/, "the page refreshes and the new post is brought into view");
   const page = read("app/discussions/[slug]/page.js");
-  assert.equal((page.match(/googleUrl=\{biz\.reviewUrl\}/g) || []).length, 2);
+  assert.ok(!/googleUrl=/.test(page));
   assert.equal((page.match(/businessSlug=\{merchant\.slug\}/g) || []).length, 2);
-});
-
-test("'copy my text and open Google' waits for the copy before it opens, and always leaves a plain link", () => {
-  const card = read("app/discussions/[slug]/GoogleCopyCard.js");
-  const handler = card.slice(card.indexOf("async function go()"), card.indexOf("return (", card.indexOf("async function go()")));
-  assert.match(handler, /await copyAndOpenGoogle\(/);
-  assert.ok(!/window\.open\(/.test(handler.replace(/open: \(\.\.\.args\) => window\.open\(\.\.\.args\),/, "")), "the page is opened only by the helper, after the copy");
-  assert.match(card, /Google did not open\?/);
-  assert.match(card, /href=\{googleUrl\} target="_blank" rel="noopener noreferrer"/);
-  assert.match(card, /We can&apos;t post for you/);
-  assert.match(card, /Not now/);
-  assert.match(card, /navigator\.sendBeacon\("\/api\/sync\/event"/);
-  assert.ok(!/lib\/sync\/(visited|merchants|qr|hubToken)|supabase|node:crypto/.test(card));
 });
 
 test("the route that gives the cookie and the route that reads it share one name rule, and nothing else sets or reads it", () => {
