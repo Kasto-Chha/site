@@ -10,7 +10,7 @@
 //
 // Supported: select (incl. head + count=exact), eq/gte/lt filters, order,
 // limit, single/maybeSingle via the pgrst.object accept header, insert with
-// return=representation, and delete by filter.
+// return=representation, and update and delete by filter.
 
 import http from "node:http";
 
