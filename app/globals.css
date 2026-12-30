@@ -215,7 +215,7 @@ nav.nav-open .nav-sheet-link{opacity:1;transform:none}
 .hero{
 	min-height:60vh;display:flex;flex-direction:column;
 	align-items:center;justify-content:center;
-	padding:28px 24px 56px;text-align:center;
+	padding:40px 24px 40px;text-align:center;
 	position:relative;overflow:hidden;
 	background:var(--paper);
 }
@@ -228,11 +228,8 @@ nav.nav-open .nav-sheet-link{opacity:1;transform:none}
 
 .hero-heading{
 	font-family:var(--font-serif), serif;
-	/* Scales with the window height as well as its width, so on a short laptop
-	   screen the whole hero, trending card included, still fits on screen with
-	   room to spare under it. */
-	font-size:clamp(3rem,min(7.5vw,9.5vh),6.4rem);font-weight:900;letter-spacing:-.045em;line-height:1;
-	margin-bottom:18px;
+	font-size:clamp(3rem,7.5vw,6.4rem);font-weight:900;letter-spacing:-.045em;line-height:1;
+	margin-bottom:22px;
 }
 .hero-heading em{font-style:italic;color:var(--red)}
 .hero-logo{height:.95em;width:auto;max-width:100%;display:inline-block;vertical-align:middle;margin-top:.1em}
@@ -297,7 +294,7 @@ nav.nav-open .nav-sheet-link{opacity:1;transform:none}
 
 /* Trending now: the top three things people are asking the assistant, as a
    small card with numbered circles. A plain click goes straight to an answer. */
-.t-searches{width:100%;max-width:620px;margin:8px auto 0;text-align:left;
+.t-searches{width:100%;max-width:620px;margin:8px auto 40px;text-align:left;
 	background:var(--card);border:1.5px dashed var(--border2);border-radius:16px;padding:14px 20px 6px}
 .t-searches-label{
 	display:flex;align-items:center;gap:7px;margin:0 0 4px;
