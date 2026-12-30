@@ -246,7 +246,7 @@ nav.nav-open .nav-sheet-link{opacity:1;transform:none}
 	.hero-heading{margin-bottom:14px}
 	.hero-sub{margin-bottom:16px}
 	.hero .search-wrap{margin-bottom:12px}
-	.t-searches a{min-height:34px;padding-top:4px;padding-bottom:4px}
+	.hero .t-searches a{min-height:34px;padding-top:4px;padding-bottom:4px}
 }
 
 /* Staggered hero entrance */
