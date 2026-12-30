@@ -242,7 +242,7 @@ nav.nav-open .nav-sheet-link{opacity:1;transform:none}
    included, ends on the first screen, and the gap to the next section matches
    the gap between the other homepage sections (48px under + 40px above). */
 @media(min-width:721px){
-	.hero{padding:40px 24px 48px}
+	.hero{padding:40px 24px 24px}
 	.hero-heading{margin-bottom:14px}
 	.hero-sub{margin-bottom:16px}
 	.hero .search-wrap{margin-bottom:12px}
