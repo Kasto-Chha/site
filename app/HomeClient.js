@@ -34,17 +34,8 @@ import { CHAT_SOURCE, chatHref } from "../lib/chatTopics";
 // stable across renders.
 const SEARCH_EXAMPLES = ["iPhone 17", "BYD ko Atto 3", "MacBook Air M5"];
 
-// Curated quick-search chips under the hero search bar. Bare topics, not
-// "<topic> kasto chha?" questions: clicking a chip drops its text straight
-// into the search box, so a suffix here would show up twice over — once on
-// the chip and again in the input the visitor is about to send.
-const SEARCH_CHIPS = [
-  "Loksewa exam",
-  "BYD ko gaadi",
-  "ABC Trek",
-  "Sandar ko momo",
-  "IPO parne chance"
-];
+// The homepage card shows the top three, on a phone and on a laptop alike.
+const TRENDING_SHOWN = 3;
 
 // A trending search longer than this is likely to be cut short on screen (the
 // CSS truncates by width, so this is an estimate), and gets a tooltip carrying
@@ -274,13 +265,9 @@ export default function HomeClient({
     const input = document.getElementById("srch");
     const value = input ? input.value.trim() : "";
     if (!value) return;
-    // A chip sent as it was filled in is our suggestion, not the visitor's
-    // search, and is tagged so "Trending searches" doesn't count it — otherwise
-    // that row would just repeat the chips above it. Edited, it is theirs.
-    const isChip = SEARCH_CHIPS.some((chip) => chip.toLowerCase() === value.toLowerCase());
     setPendingSearch("");
     startSearch(() => {
-      router.push(chatHref(value, isChip ? CHAT_SOURCE.CHIP : null));
+      router.push(chatHref(value, null));
     });
   };
 
@@ -315,24 +302,6 @@ export default function HomeClient({
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
-  };
-
-  const fillSearch = (text, el) => {
-    const input = document.getElementById("srch");
-    if (input) {
-      input.value = text;
-      input.focus();
-      // Setting .value directly doesn't fire input/resize either — same
-      // reason the line below already stands in for onInput's other job.
-      autoResizeSearch(input);
-    }
-    // Setting .value in code doesn't fire onInput, so tell the placeholder
-    // animation to stand down here too.
-    setHasQuery(Boolean(text.trim()));
-    document.querySelectorAll(".chip").forEach((chip) => chip.classList.remove("active"));
-    if (el) {
-      el.classList.add("active");
-    }
   };
 
   const openModal = (tab) => {
@@ -636,7 +605,7 @@ export default function HomeClient({
   // What people have actually been asking the assistant — chosen and ordered on
   // the server (lib/trendingSearches.js). The row hides itself until there is
   // something to show.
-  const searchItems = trendingSearches;
+  const searchItems = trendingSearches.slice(0, TRENDING_SHOWN);
   const goPending = searching && !pendingSearch;
 
   const marqueeItems = trending
@@ -699,15 +668,11 @@ export default function HomeClient({
 
       <section className="hero" id="hero">
         <div className="hero-glow"></div>
-        <h1 className="kicker">
-          <span className="kicker-dot"></span>
-          Nepal&apos;s Independent Community-Powered Review Platform
-        </h1>
-        <h2 className="hero-heading">
+        <h1 className="hero-heading">
           Nepal ma sabai kura...
           <br />
           <img src="/kastochha-logo.svg" alt="KastoChha?" className="hero-logo" />
-        </h2>
+        </h1>
         <p className="hero-sub">
           From momo to movies, gadgets to gaadi. Real opinions, honest
           experiences, and community answers.
@@ -738,28 +703,13 @@ export default function HomeClient({
           </div>
         </div>
 
-        {SEARCH_CHIPS.length > 0 ? (
-          <div className="chips-row">
-            {SEARCH_CHIPS.map((label) => (
-              <button
-                key={label}
-                type="button"
-                className="chip"
-                onClick={(e) => fillSearch(label, e.currentTarget)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        ) : null}
-
         {searchItems.length > 0 ? (
           // Not a <nav>: the stylesheet pins every nav element to the top of
           // the page as the site header.
           <div className="t-searches" role="group" aria-labelledby="t-searches-label">
             <p className="t-searches-label" id="t-searches-label">
               <IconTrend className="icon" />
-              Trending searches
+              Trending now
             </p>
             {/* An ordered list because the order is the information. The
                 explicit role keeps it a list for VoiceOver, which drops list
@@ -780,6 +730,9 @@ export default function HomeClient({
                     >
                       <span className="t-rank" aria-hidden="true">{index + 1}</span>
                       <span className="t-label">{label}</span>
+                      <svg className="t-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                        <path d="M7 17 17 7M8 7h9v9" />
+                      </svg>
                     </a>
                   </li>
                 );

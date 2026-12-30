@@ -42,11 +42,11 @@ export const metadata = {
   alternates: { canonical: "/" },
   title: "KastoChha - Nepal's Curious Community Network",
   description:
-    "KastoChha is Nepal's community-powered review platform for asking, sharing, and exploring honest opinions and real experiences to make better decisions.",
+    "KastoChha is Nepal's community platform for sharing real experiences, asking questions and joining honest discussions, to help you make better decisions.",
   openGraph: {
     title: "KastoChha - Nepal's Curious Community Network",
     description:
-      "Nepal's most curious community — real reviews, honest opinions, and answers on everything that matters in Nepal. Built for Nepalis, by Nepalis.",
+      "Nepal's most curious community — real experiences, honest discussions, and answers on everything that matters in Nepal. Built for Nepalis, by Nepalis.",
     url: siteUrl,
     siteName: "KastoChha",
     type: "website",

@@ -225,16 +225,6 @@ nav.nav-open .nav-sheet-link{opacity:1;transform:none}
 		radial-gradient(ellipse 60% 50% at 50% 40%,rgba(200,16,46,.07) 0%,transparent 70%),
 		radial-gradient(ellipse 30% 30% at 80% 20%,rgba(224,92,32,.06) 0%,transparent 60%);
 }
-.kicker{
-	display:inline-flex;align-items:center;gap:8px;
-	background:rgba(200,16,46,.08);border:1px solid rgba(200,16,46,.2);
-	border-radius:100px;padding:5px 16px;
-	font-family:var(--font-mono), monospace;font-size:.62rem;font-weight:500;
-	letter-spacing:2px;text-transform:uppercase;color:var(--saffron);
-	margin:0 0 28px;
-}
-.kicker-dot{width:5px;height:5px;border-radius:50%;background:var(--saffron);animation:blink 1.6s infinite}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
 
 .hero-heading{
 	font-family:var(--font-serif), serif;
@@ -250,11 +240,9 @@ nav.nav-open .nav-sheet-link{opacity:1;transform:none}
 
 /* Staggered hero entrance */
 @keyframes heroUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-.hero .kicker{animation:heroUp .55s ease .05s both}
 .hero-heading{animation:heroUp .6s ease .12s both}
 .hero-sub{animation:heroUp .6s ease .22s both}
 .hero .search-wrap{animation:heroUp .6s ease .3s both}
-.hero .chips-row{animation:heroUp .6s ease .38s both}
 .hero .t-searches{animation:heroUp .6s ease .46s both}
 
 .search-wrap{width:100%;max-width:620px;margin:0 auto 16px;position:relative}
@@ -304,47 +292,44 @@ nav.nav-open .nav-sheet-link{opacity:1;transform:none}
 	font-family:var(--font-mono), monospace;
 }
 
-.chips-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:32px}
-.chip{
-	padding:7px 16px;background:var(--card);border:1px solid var(--border2);
-	border-radius:100px;font-size:.8rem;color:var(--muted);cursor:pointer;
-	transition:all .2s;white-space:nowrap;font-weight:500;
-}
-.chip:hover,.chip.active{background:var(--red-pale);border-color:rgba(200,16,46,.3);color:var(--red)}
-
-/* Trending searches: what people are actually asking the assistant, in rank
-   order. Numbered plain text rather than bordered pills, so it reads as a
-   ranking and not as a second row of the chips above — those only fill the
-   box, these go straight to an answer. */
-.t-searches{width:100%;max-width:700px;margin:0 auto}
+/* Trending now: the top three things people are asking the assistant, as a
+   small card with numbered circles. A plain click goes straight to an answer. */
+.t-searches{width:100%;max-width:380px;margin:8px auto 0;text-align:left;
+	background:var(--card);border:1.5px dashed var(--border2);border-radius:16px;padding:14px 20px 6px}
 .t-searches-label{
-	display:inline-flex;align-items:center;gap:7px;margin-bottom:4px;
-	font-family:var(--font-mono), monospace;font-size:.62rem;letter-spacing:2px;text-transform:uppercase;
-	color:var(--muted-strong);
+	display:flex;align-items:center;gap:7px;margin:0 0 4px;
+	font-family:var(--font-mono), monospace;font-size:.68rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+	color:var(--red);
 }
 .t-searches-label .icon{width:13px;height:13px;color:var(--red)}
-.t-searches ol{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:0 2px}
+.t-searches ol{list-style:none;margin:0;padding:0}
 /* min-width:0 all the way down is what lets a long search shrink and end in an
-   ellipsis instead of pushing the row wider than the screen. */
-.t-searches li{min-width:0;max-width:100%}
+   ellipsis instead of pushing the card wider than the screen. */
+.t-searches li{min-width:0;max-width:100%;border-top:1px solid var(--border)}
+.t-searches li:first-child{border-top:0}
 .t-searches a{
-	display:flex;align-items:center;gap:8px;max-width:100%;
-	/* The padding is the touch target: the text alone is 13px tall. */
-	min-height:40px;padding:6px 13px;border-radius:100px;
-	text-decoration:none;color:var(--ink);font-size:.86rem;font-weight:500;
+	display:flex;align-items:center;gap:12px;max-width:100%;
+	/* Full-size touch target for a thumb. */
+	min-height:44px;padding:6px 4px;border-radius:10px;
+	text-decoration:none;color:var(--ink);font-size:1rem;font-weight:500;
 	transition:background .2s,color .2s,opacity .2s;
 }
 .t-rank{
-	flex-shrink:0;min-width:1ch;text-align:center;
-	font-family:var(--font-mono), monospace;font-size:.72rem;font-weight:500;color:var(--red);
+	flex-shrink:0;width:26px;height:26px;border-radius:50%;
+	display:grid;place-items:center;
+	font-family:var(--font-mono), monospace;font-size:.78rem;font-weight:700;color:#fff;background:var(--red);
 }
-.t-label{min-width:0;max-width:30ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-searches li:nth-child(2) .t-rank{background:var(--blue,#2B3F8C)}
+.t-searches li:nth-child(3) .t-rank{background:#8A6200}
+.t-arrow{flex-shrink:0;margin-left:auto;color:var(--muted);transition:color .2s}
+.t-searches a:hover .t-arrow{color:var(--red)}
+.t-label{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .t-searches a:hover{background:var(--red-pale);color:var(--red)}
 /* One search is already on its way to /chat: the one clicked says so, and the
    rest step back so a second click can't start another. */
 .t-searches a[aria-disabled="true"]{opacity:.45;pointer-events:none}
 .t-searches a.is-pending{background:var(--red-pale);color:var(--red);pointer-events:none}
-.t-searches a.is-pending .t-rank{position:relative;color:transparent}
+.t-searches a.is-pending .t-rank{position:relative;color:transparent;background:transparent}
 .t-searches a.is-pending .t-rank::after{
 	content:"";position:absolute;top:50%;left:50%;width:12px;height:12px;margin:-6px 0 0 -6px;
 	border-radius:50%;border:2px solid var(--red-glow);border-top-color:var(--red);
@@ -1483,8 +1468,6 @@ nav.nav-open .nav-sheet-link{opacity:1;transform:none}
 	.hero{min-height:auto;padding:28px 16px 32px}
 	.hero-heading{font-size:clamp(2.2rem,8.5vw,3rem);margin-bottom:16px}
 	.hero-sub{font-size:.96rem;max-width:340px;margin-bottom:22px}
-	.kicker{margin-bottom:26px}
-	.chips-row{margin-bottom:24px}
 	.m-item{padding:0 24px}
 	.sec-title{letter-spacing:-1px}
 	.vote-row{flex-wrap:wrap}
@@ -1516,11 +1499,6 @@ nav.nav-open .nav-sheet-link{opacity:1;transform:none}
 	.foot-col ul li{margin-bottom:11px}
 	.foot-col ul li a{font-size:.88rem}
 	.foot-bottom{padding-top:20px;font-size:.7rem}
-	/* Three on a phone, full-size touch targets, and a long search gets the
-	   whole line before it is cut. */
-	.t-searches li:nth-child(n+4){display:none}
-	.t-searches a{min-height:44px}
-	.t-label{max-width:none}
 }
 
 @theme inline {
@@ -1618,8 +1596,6 @@ nav.nav-open .nav-sheet-link{opacity:1;transform:none}
 	.hero-sub{max-width:300px;margin-bottom:20px}
 	.search-inner textarea{font-size:.9rem;padding:14px 6px 14px 18px}
 	.s-btn{width:38px;height:38px}
-	.chips-row{gap:6px}
-	.chip{padding:6px 13px;font-size:.76rem}
 }
 /* The hint is longer than what people type, so only the placeholder shrinks on
    narrow screens — the full phrase fits instead of being cut short, and typed
