@@ -17,7 +17,7 @@ const LINKS = [
 // (onClick handlers, e.g. the homepage modal).
 export default function SiteNav({
   shareHref = "/discussions#share-review",
-  shareLabel = "Share a story",
+  shareLabel = "Share an experience",
   onShare
 }) {
   const [open, setOpen] = useState(false);

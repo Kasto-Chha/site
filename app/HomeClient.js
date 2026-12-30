@@ -34,17 +34,8 @@ import { CHAT_SOURCE, chatHref } from "../lib/chatTopics";
 // stable across renders.
 const SEARCH_EXAMPLES = ["iPhone 17", "BYD ko Atto 3", "MacBook Air M5"];
 
-// Curated quick-search chips under the hero search bar. Bare topics, not
-// "<topic> kasto chha?" questions: clicking a chip drops its text straight
-// into the search box, so a suffix here would show up twice over — once on
-// the chip and again in the input the visitor is about to send.
-const SEARCH_CHIPS = [
-  "Loksewa exam",
-  "BYD ko gaadi",
-  "ABC Trek",
-  "Sandar ko momo",
-  "IPO parne chance"
-];
+// The homepage card shows the top three, on a phone and on a laptop alike.
+const TRENDING_SHOWN = 3;
 
 // A trending search longer than this is likely to be cut short on screen (the
 // CSS truncates by width, so this is an estimate), and gets a tooltip carrying
@@ -198,12 +189,8 @@ export default function HomeClient({
   const busyRef = useRef(false);
   const router = useRouter();
   // True while /chat loads after a search was sent, from the box or from a
-  // trending link. Drives whichever of the two shows the pending state.
+  // trending link. Drives the Go button's pending state and dims the rows.
   const [searching, startSearch] = useTransition();
-  // Which trending search was clicked, so the wait is shown on that link and
-  // not on the Go button. Only meaningful while `searching`: the transition
-  // clears itself when the route is ready and this is simply left behind.
-  const [pendingSearch, setPendingSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [modalError, setModalError] = useState("");
   const [needsSignIn, setNeedsSignIn] = useState(false);
@@ -274,28 +261,29 @@ export default function HomeClient({
     const input = document.getElementById("srch");
     const value = input ? input.value.trim() : "";
     if (!value) return;
-    // A chip sent as it was filled in is our suggestion, not the visitor's
-    // search, and is tagged so "Trending searches" doesn't count it — otherwise
-    // that row would just repeat the chips above it. Edited, it is theirs.
-    const isChip = SEARCH_CHIPS.some((chip) => chip.toLowerCase() === value.toLowerCase());
-    setPendingSearch("");
     startSearch(() => {
-      router.push(chatHref(value, isChip ? CHAT_SOURCE.CHIP : null));
+      router.push(chatHref(value, null));
     });
   };
 
   // A trending link is a real link — it works without JavaScript, opens in a
-  // new tab, can be copied — but a plain click on it used to look like nothing
-  // had happened for as long as /chat took to load, the same dead second the
-  // Go button had. So a plain click goes through the same transition and the
-  // link shows it is working; anything else is left to the browser.
+  // new tab, can be copied. A plain click behaves exactly like typing that
+  // search and pressing Go: the words land in the search box and the Go button
+  // shows it is working. It is still sent as a trending click (not a search of
+  // its own) so the row can't vote for itself; anything other than a plain
+  // click is left to the browser.
   const openTrendingSearch = (event, label) => {
     const plainClick =
       event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
     if (!plainClick) return;
     event.preventDefault();
     if (searching) return;
-    setPendingSearch(label);
+    const input = document.getElementById("srch");
+    if (input) {
+      input.value = label;
+      autoResizeSearch(input);
+    }
+    setHasQuery(true);
     startSearch(() => {
       router.push(chatHref(label, CHAT_SOURCE.TRENDING));
     });
@@ -315,24 +303,6 @@ export default function HomeClient({
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
-  };
-
-  const fillSearch = (text, el) => {
-    const input = document.getElementById("srch");
-    if (input) {
-      input.value = text;
-      input.focus();
-      // Setting .value directly doesn't fire input/resize either — same
-      // reason the line below already stands in for onInput's other job.
-      autoResizeSearch(input);
-    }
-    // Setting .value in code doesn't fire onInput, so tell the placeholder
-    // animation to stand down here too.
-    setHasQuery(Boolean(text.trim()));
-    document.querySelectorAll(".chip").forEach((chip) => chip.classList.remove("active"));
-    if (el) {
-      el.classList.add("active");
-    }
   };
 
   const openModal = (tab) => {
@@ -636,8 +606,8 @@ export default function HomeClient({
   // What people have actually been asking the assistant — chosen and ordered on
   // the server (lib/trendingSearches.js). The row hides itself until there is
   // something to show.
-  const searchItems = trendingSearches;
-  const goPending = searching && !pendingSearch;
+  const searchItems = trendingSearches.slice(0, TRENDING_SHOWN);
+  const goPending = searching;
 
   const marqueeItems = trending
     .slice(0, 6)
@@ -699,15 +669,11 @@ export default function HomeClient({
 
       <section className="hero" id="hero">
         <div className="hero-glow"></div>
-        <h1 className="kicker">
-          <span className="kicker-dot"></span>
-          Nepal&apos;s Independent Community-Powered Review Platform
-        </h1>
-        <h2 className="hero-heading">
+        <h1 className="hero-heading">
           Nepal ma sabai kura...
           <br />
           <img src="/kastochha-logo.svg" alt="KastoChha?" className="hero-logo" />
-        </h2>
+        </h1>
         <p className="hero-sub">
           From momo to movies, gadgets to gaadi. Real opinions, honest
           experiences, and community answers.
@@ -738,28 +704,13 @@ export default function HomeClient({
           </div>
         </div>
 
-        {SEARCH_CHIPS.length > 0 ? (
-          <div className="chips-row">
-            {SEARCH_CHIPS.map((label) => (
-              <button
-                key={label}
-                type="button"
-                className="chip"
-                onClick={(e) => fillSearch(label, e.currentTarget)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        ) : null}
-
         {searchItems.length > 0 ? (
           // Not a <nav>: the stylesheet pins every nav element to the top of
           // the page as the site header.
           <div className="t-searches" role="group" aria-labelledby="t-searches-label">
             <p className="t-searches-label" id="t-searches-label">
               <IconTrend className="icon" />
-              Trending searches
+              Trending now
             </p>
             {/* An ordered list because the order is the information. The
                 explicit role keeps it a list for VoiceOver, which drops list
@@ -767,19 +718,19 @@ export default function HomeClient({
                 hidden from screen readers so the position isn't read twice. */}
             <ol role="list">
               {searchItems.map((label, index) => {
-                const pending = searching && pendingSearch === label;
                 return (
                   <li key={label}>
                     <a
                       href={chatHref(label, CHAT_SOURCE.TRENDING)}
-                      className={pending ? "is-pending" : undefined}
-                      aria-busy={pending || undefined}
-                      aria-disabled={(searching && !pending) || undefined}
+                      aria-disabled={searching || undefined}
                       title={label.length > SEARCH_TOOLTIP_FROM ? label : undefined}
                       onClick={(event) => openTrendingSearch(event, label)}
                     >
                       <span className="t-rank" aria-hidden="true">{index + 1}</span>
                       <span className="t-label">{label}</span>
+                      <svg className="t-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                        <path d="M7 17 17 7M8 7h9v9" />
+                      </svg>
                     </a>
                   </li>
                 );

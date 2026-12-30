@@ -303,7 +303,7 @@ export default function ExperienceClient({
             </div>
             <div className="page-actions">
               <a className="btn-outline" href="/chat">Ask community</a>
-              <a className="btn-red" href="#share-review">Share a story</a>
+              <a className="btn-red" href="#share-review">Share an experience</a>
             </div>
           </div>
         </div>
