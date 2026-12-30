@@ -189,12 +189,8 @@ export default function HomeClient({
   const busyRef = useRef(false);
   const router = useRouter();
   // True while /chat loads after a search was sent, from the box or from a
-  // trending link. Drives whichever of the two shows the pending state.
+  // trending link. Drives the Go button's pending state and dims the rows.
   const [searching, startSearch] = useTransition();
-  // Which trending search was clicked, so the wait is shown on that link and
-  // not on the Go button. Only meaningful while `searching`: the transition
-  // clears itself when the route is ready and this is simply left behind.
-  const [pendingSearch, setPendingSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [modalError, setModalError] = useState("");
   const [needsSignIn, setNeedsSignIn] = useState(false);
@@ -265,24 +261,29 @@ export default function HomeClient({
     const input = document.getElementById("srch");
     const value = input ? input.value.trim() : "";
     if (!value) return;
-    setPendingSearch("");
     startSearch(() => {
       router.push(chatHref(value, null));
     });
   };
 
   // A trending link is a real link — it works without JavaScript, opens in a
-  // new tab, can be copied — but a plain click on it used to look like nothing
-  // had happened for as long as /chat took to load, the same dead second the
-  // Go button had. So a plain click goes through the same transition and the
-  // link shows it is working; anything else is left to the browser.
+  // new tab, can be copied. A plain click behaves exactly like typing that
+  // search and pressing Go: the words land in the search box and the Go button
+  // shows it is working. It is still sent as a trending click (not a search of
+  // its own) so the row can't vote for itself; anything other than a plain
+  // click is left to the browser.
   const openTrendingSearch = (event, label) => {
     const plainClick =
       event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
     if (!plainClick) return;
     event.preventDefault();
     if (searching) return;
-    setPendingSearch(label);
+    const input = document.getElementById("srch");
+    if (input) {
+      input.value = label;
+      autoResizeSearch(input);
+    }
+    setHasQuery(true);
     startSearch(() => {
       router.push(chatHref(label, CHAT_SOURCE.TRENDING));
     });
@@ -606,7 +607,7 @@ export default function HomeClient({
   // the server (lib/trendingSearches.js). The row hides itself until there is
   // something to show.
   const searchItems = trendingSearches.slice(0, TRENDING_SHOWN);
-  const goPending = searching && !pendingSearch;
+  const goPending = searching;
 
   const marqueeItems = trending
     .slice(0, 6)
@@ -717,14 +718,11 @@ export default function HomeClient({
                 hidden from screen readers so the position isn't read twice. */}
             <ol role="list">
               {searchItems.map((label, index) => {
-                const pending = searching && pendingSearch === label;
                 return (
                   <li key={label}>
                     <a
                       href={chatHref(label, CHAT_SOURCE.TRENDING)}
-                      className={pending ? "is-pending" : undefined}
-                      aria-busy={pending || undefined}
-                      aria-disabled={(searching && !pending) || undefined}
+                      aria-disabled={searching || undefined}
                       title={label.length > SEARCH_TOOLTIP_FROM ? label : undefined}
                       onClick={(event) => openTrendingSearch(event, label)}
                     >

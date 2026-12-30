@@ -336,17 +336,9 @@ nav.nav-open .nav-sheet-link{opacity:1;transform:none}
 .t-searches a:hover .t-arrow{color:var(--red)}
 .t-label{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .t-searches a:hover{background:var(--red-pale);color:var(--red)}
-/* One search is already on its way to /chat: the one clicked says so, and the
-   rest step back so a second click can't start another. */
+/* A search is already on its way to /chat (the Go button says so): the rows
+   step back so a second click can't start another. */
 .t-searches a[aria-disabled="true"]{opacity:.45;pointer-events:none}
-.t-searches a.is-pending{background:var(--red-pale);color:var(--red);pointer-events:none}
-.t-searches a.is-pending .t-rank{position:relative;color:transparent;background:transparent}
-.t-searches a.is-pending .t-rank::after{
-	content:"";position:absolute;top:50%;left:50%;width:12px;height:12px;margin:-6px 0 0 -6px;
-	border-radius:50%;border:2px solid var(--red-glow);border-top-color:var(--red);
-	animation:tSearchSpin .7s linear infinite;
-}
-@keyframes tSearchSpin{to{transform:rotate(360deg)}}
 
 .empty-card{
 	border-style:dashed;color:var(--muted);background:var(--card);
