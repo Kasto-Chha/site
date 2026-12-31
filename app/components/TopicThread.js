@@ -53,7 +53,7 @@ export default function TopicThread({
   // the composer opens with their own words rather than empty.
   restoredReply = null,
   // Goes up each time the page posts the reply for someone who had just signed in: their words are sent, so the box empties.
-  queuedReplyPosts = 0,
+  queuedReplyPosts = { count: 0, summary: "" },
   // The thread's own page links to itself, so it opts out.
   showPermalink = true,
   // On a business's page only: the business's replies under its posts, and who may write them. Null elsewhere,
@@ -101,10 +101,15 @@ export default function TopicThread({
   }, [restoredReply]);
 
   useEffect(() => {
-    if (!queuedReplyPosts) return;
+    if (!queuedReplyPosts.count) return;
+    // Empty the box only if it still holds the words that were sent: if they have changed them since pressing Post, those are
+    // new words and are kept.
+    if (replyText.trim() !== queuedReplyPosts.summary) return;
     setReplyText("");
     setReplyVerdict("");
     setKeptNote(false);
+    // Runs when a queued post lands, not on every keystroke.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queuedReplyPosts]);
 
   // Inline editor state for whichever of my own experiences is open.
