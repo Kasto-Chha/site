@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import BusinessQuestions from "./BusinessQuestions";
 import { cameFromHub, thanksPath } from "../../../lib/sync/hubArrival";
@@ -30,6 +30,11 @@ export default function ThreadClient({ reviews = [], threadSlug, myVotes = {}, d
   // A reply typed on a thread page. Keyed by slug so it can only rehydrate
   // into the thread it was written for.
   const [restoredReply, setRestoredReply] = useState(null);
+  // Counts replies the page posted for someone who had just signed in. The reply box lives in TopicThread and only empties
+  // itself when its own Post button gets an answer, which a queued post never goes through, so this tells it to empty.
+  const [queuedReplyPosts, setQueuedReplyPosts] = useState(0);
+  // True while such a queued reply is on its way, so a second press of Post cannot send the same words again.
+  const queuedReplyInFlight = useRef(false);
   // On a business's page with a Google link: the words just posted, so "copy my text and open Google" can be offered.
   // On a business's page: the business's replies by the post they answer, and the calls that change them.
   const [replies, setReplies] = useState(ownerReplies);
@@ -46,7 +51,9 @@ export default function ThreadClient({ reviews = [], threadSlug, myVotes = {}, d
     return topics.find((t) => t.slug === threadSlug) || topics[0] || null;
   }, [items, threadSlug]);
 
-  const submitReply = async (topicItem, { summary, verdict }) => {
+  const submitReply = async (topicItem, { summary, verdict }, isQueued = false) => {
+    // The words are already on their way after sign-in; a second press must not post them again.
+    if (!isQueued && queuedReplyInFlight.current) return { ok: false };
     try {
       const response = await fetch("/api/reviews", {
         method: "POST",
@@ -63,7 +70,15 @@ export default function ThreadClient({ reviews = [], threadSlug, myVotes = {}, d
       // Not signed in. Open Clerk over this page and post the same reply once
       // they're through, so the thread they were reading stays put.
       if (response.status === 401) {
-        requireSignIn(() => submitReply(topicItem, { summary, verdict }), {
+        requireSignIn(async () => {
+          queuedReplyInFlight.current = true;
+          try {
+            const queued = await submitReply(topicItem, { summary, verdict }, true);
+            if (queued?.ok) setQueuedReplyPosts((count) => count + 1);
+          } finally {
+            queuedReplyInFlight.current = false;
+          }
+        }, {
           summary,
           verdict
         });
@@ -158,6 +173,7 @@ export default function ThreadClient({ reviews = [], threadSlug, myVotes = {}, d
       isEditBusy={isEditBusy}
       editErrorFor={editErrorFor}
       restoredReply={restoredReply}
+      queuedReplyPosts={queuedReplyPosts}
       showPermalink={false}
       ownerThread={ownerThread}
     />
