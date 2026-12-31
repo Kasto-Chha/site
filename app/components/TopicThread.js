@@ -52,6 +52,8 @@ export default function TopicThread({
   // A reply typed before signing in, handed back after the page reloaded, so
   // the composer opens with their own words rather than empty.
   restoredReply = null,
+  // Goes up each time the page posts the reply for someone who had just signed in: their words are sent, so the box empties.
+  queuedReplyPosts = 0,
   // The thread's own page links to itself, so it opts out.
   showPermalink = true,
   // On a business's page only: the business's replies under its posts, and who may write them. Null elsewhere,
@@ -97,6 +99,13 @@ export default function TopicThread({
     // Only a new draft matters here; the rest is read as it stands when it arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restoredReply]);
+
+  useEffect(() => {
+    if (!queuedReplyPosts) return;
+    setReplyText("");
+    setReplyVerdict("");
+    setKeptNote(false);
+  }, [queuedReplyPosts]);
 
   // Inline editor state for whichever of my own experiences is open.
   const [editingId, setEditingId] = useState(null);
