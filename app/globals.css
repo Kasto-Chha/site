@@ -678,7 +678,7 @@ nav.nav-open .nav-sheet-link{opacity:1;transform:none}
    handful of one-word platforms and had room to spare. */
 .foot-grid{
 	display:grid;
-	grid-template-columns:minmax(220px,1.15fr) minmax(120px,.7fr) minmax(205px,1.1fr) minmax(110px,.6fr) minmax(155px,.8fr);
+	grid-template-columns:minmax(240px,1.5fr) repeat(3,minmax(140px,1fr));
 	gap:40px;margin-bottom:48px;align-items:start;
 }
 .foot-brand{max-width:360px}
@@ -1462,7 +1462,7 @@ nav.nav-open .nav-sheet-link{opacity:1;transform:none}
 	.bvs-line{width:24px;height:1px}
 	.battle-actions{grid-template-columns:1fr;gap:8px;padding:0 20px 16px}
 	.battle-result{padding:0 20px 20px}
-	.foot-grid{grid-template-columns:1fr 1fr;gap:32px 28px;margin-bottom:36px}
+	.foot-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 28px;margin-bottom:36px}
 	.foot-brand{grid-column:1/-1;max-width:none}
 	.site-footer{padding:52px 24px 24px}
 }
