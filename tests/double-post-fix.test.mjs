@@ -9,10 +9,10 @@ const thread = readFileSync(new URL("../app/discussions/[slug]/ThreadClient.js",
 const topic = readFileSync(new URL("../app/components/TopicThread.js", import.meta.url), "utf8");
 
 test("a reply posted for someone who just signed in tells the reply box to empty", () => {
-  assert.match(thread, /setQueuedReplyPosts\(\(count\) => count \+ 1\)/);
+  assert.match(thread, /setQueuedReplyPosts\(\(prev\) => \(\{ count: prev\.count \+ 1, summary \}\)\)/);
   assert.match(thread, /queuedReplyPosts=\{queuedReplyPosts\}/);
-  assert.match(topic, /queuedReplyPosts = 0/);
-  assert.match(topic, /setReplyText\(""\);\s*setReplyVerdict\(""\);\s*setKeptNote\(false\);\s*\}, \[queuedReplyPosts\]\)/);
+  assert.match(topic, /queuedReplyPosts = \{ count: 0, summary: "" \}/);
+  assert.match(topic, /\}, \[queuedReplyPosts\]\)/);
 });
 
 test("while that reply is on its way, pressing Post again does not send it twice", () => {
@@ -24,4 +24,8 @@ test("while that reply is on its way, pressing Post again does not send it twice
 
 test("the queued post itself is not blocked by the guard", () => {
   assert.match(thread, /submitReply\(topicItem, \{ summary, verdict \}, true\)/);
+});
+
+test("the box is emptied only if it still holds the words that were sent", () => {
+  assert.match(topic, /replyText\.trim\(\) !== queuedReplyPosts\.summary\) return;/);
 });

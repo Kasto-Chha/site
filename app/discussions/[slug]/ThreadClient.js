@@ -30,9 +30,9 @@ export default function ThreadClient({ reviews = [], threadSlug, myVotes = {}, d
   // A reply typed on a thread page. Keyed by slug so it can only rehydrate
   // into the thread it was written for.
   const [restoredReply, setRestoredReply] = useState(null);
-  // Counts replies the page posted for someone who had just signed in. The reply box lives in TopicThread and only empties
+  // Counts replies the page posted for someone who had just signed in, and keeps the words that were sent. The reply box lives in TopicThread and only empties
   // itself when its own Post button gets an answer, which a queued post never goes through, so this tells it to empty.
-  const [queuedReplyPosts, setQueuedReplyPosts] = useState(0);
+  const [queuedReplyPosts, setQueuedReplyPosts] = useState({ count: 0, summary: "" });
   // True while such a queued reply is on its way, so a second press of Post cannot send the same words again.
   const queuedReplyInFlight = useRef(false);
   // On a business's page with a Google link: the words just posted, so "copy my text and open Google" can be offered.
@@ -74,7 +74,7 @@ export default function ThreadClient({ reviews = [], threadSlug, myVotes = {}, d
           queuedReplyInFlight.current = true;
           try {
             const queued = await submitReply(topicItem, { summary, verdict }, true);
-            if (queued?.ok) setQueuedReplyPosts((count) => count + 1);
+            if (queued?.ok) setQueuedReplyPosts((prev) => ({ count: prev.count + 1, summary }));
           } finally {
             queuedReplyInFlight.current = false;
           }
