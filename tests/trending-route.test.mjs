@@ -259,7 +259,8 @@ test("Hide in the admin panel takes a search off the homepage, every spelling of
     db.tables.trending_search_rules.map((rule) => [rule.term, rule.action]),
     [["byd ko gaadi", "hide"]]
   );
-  assert.deepEqual(state().revalidatedTags, [TRENDING_SEARCH_TAG], "visitors' copy is dropped too");
+  // The ranking's own copy, and the homepage's saved copy that the ranking is part of.
+  assert.deepEqual(state().revalidatedTags, [TRENDING_SEARCH_TAG, "home-data"], "visitors' copy is dropped too");
 
   const after = await getTrendingSearchReport();
   assert.deepEqual(after.shown.map((search) => search.term), ["loksewa exam"]);

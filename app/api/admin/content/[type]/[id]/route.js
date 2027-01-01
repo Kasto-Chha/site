@@ -10,12 +10,15 @@ import { pingIndexNow } from "../../../../../../lib/seo/indexnow";
 import { isFeaturedIndexable } from "../../../../../../lib/seo/indexable";
 import { BODY_LIMITS, readJsonBody } from "../../../../../../lib/requestBody";
 import { TRENDING_SEARCH_TAG } from "../../../../../../lib/trendingSearches";
+import { refreshHomeData } from "../../../../../../lib/homeCache";
 
 // Rules for the homepage's "Trending searches" row. The list is cached (see
 // getTrendingChatSearches), and a hide rule exists to take something down now,
 // not when the cache next expires.
 function refreshTrendingSearches(type) {
   if (type === "searches") revalidateTag(TRENDING_SEARCH_TAG);
+  // Trending, featured, battles, reels and the rest are all on the homepage too.
+  refreshHomeData();
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -100,6 +100,8 @@ export class FakePostgrest {
       sync_tasks: [],
       trending_search_rules: [],
       trending_topics: [],
+      featured_stories: [],
+      reels: [],
       user_votes: []
     };
     this.requests = [];
