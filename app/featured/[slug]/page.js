@@ -137,7 +137,7 @@ export default async function FeaturedPermalink({ params }) {
               ) : null}
               {story.description ? <p className="page-sub">{story.description}</p> : null}
             </div>
-            <a className="sec-all" href="/featured">All featured -&gt;</a>
+            <a className="sec-all" href="/featured">All featured ↗</a>
           </div>
         </div>
       </div>
@@ -204,7 +204,7 @@ export default async function FeaturedPermalink({ params }) {
             )}
 
             {story.link_url ? (
-              <a className="fc-read" href={story.link_url}>Read full story -&gt;</a>
+              <a className="fc-read" href={story.link_url}>Read full story ↗</a>
             ) : null}
           </article>
           <SharePanel

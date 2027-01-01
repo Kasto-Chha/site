@@ -105,7 +105,7 @@ export default async function BattlePermalink({ params }) {
               </p>
             </div>
             <a className="sec-all" href="/battle">
-              All battles -&gt;
+              All battles ↗
             </a>
           </div>
         </div>

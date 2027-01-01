@@ -192,7 +192,7 @@ export default async function FeaturedPage({ searchParams }) {
                   ) : <span />}
                   {hasMore ? (
                     <a className="btn-outline load-more" href={`/featured?page=${page + 1}`}>
-                      Older stories -&gt;
+                      Older stories ↗
                     </a>
                   ) : <span />}
                 </nav>

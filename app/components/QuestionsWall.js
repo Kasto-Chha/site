@@ -51,7 +51,15 @@ function QuestionCard({ item, index, onAnswer }) {
         </span>
       </div>
 
-      <h3 className="qcard-q">{item.question}</h3>
+      <h3 className="qcard-q">
+        {answered ? (
+          <a className="qcard-q-link" href={`/discussions/${item.threadSlug}`}>
+            {item.question}
+          </a>
+        ) : (
+          item.question
+        )}
+      </h3>
 
       <div className="qcard-foot">
         {/* Both prompts once there are answers, not one or the other.
