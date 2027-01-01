@@ -12,7 +12,6 @@ import QuestionsWall from "./components/QuestionsWall";
 import ReelsRail from "./components/ReelsRail";
 import ShareRow from "./components/ShareRow";
 import useScrollReveal from "./components/useScrollReveal";
-import useTypedPlaceholder from "./components/useTypedPlaceholder";
 import useRequireSignIn from "./components/useRequireSignIn";
 import TopicSuggest from "./components/TopicSuggest";
 import {
@@ -28,11 +27,6 @@ import { topicSlug } from "../lib/slug";
 import { SOCIALS, liveLinks, youtubeChannelUrl } from "../lib/channels";
 import { storyHref } from "../lib/featured";
 import { CHAT_SOURCE, chatHref } from "../lib/chatTopics";
-
-// Typed one at a time into the hero search bar, so the first thing a visitor
-// sees is the shape of a real query. Module scope keeps the array identity
-// stable across renders.
-const SEARCH_EXAMPLES = ["iPhone 17", "BYD ko Atto 3", "MacBook Air M5"];
 
 // The homepage card shows the top three, on a phone and on a laptop alike.
 const TRENDING_SHOWN = 3;
@@ -159,8 +153,8 @@ export default function HomeClient({
   // label, and reading state inside the handler would see a stale value.
   const busyRef = useRef(false);
   const router = useRouter();
-  // True while /chat loads after a search was sent, from the box or from a
-  // trending link. Drives the Go button's pending state and dims the rows.
+  // True while /chat loads after a trending search was clicked. Dims the rows
+  // so a second click can't start a second search.
   const [searching, startSearch] = useTransition();
   const [busy, setBusy] = useState(false);
   const [modalError, setModalError] = useState("");
@@ -194,16 +188,6 @@ export default function HomeClient({
       calcProg();
     }
   });
-  // Stop the typing animation the moment there's something in the box — the
-  // placeholder is hidden then, so there is nothing left to animate.
-  const [hasQuery, setHasQuery] = useState(false);
-
-  const searchPlaceholder = useTypedPlaceholder(SEARCH_EXAMPLES, {
-    prefix: "Type ",
-    suffix: " and find out KastoChha",
-    paused: hasQuery
-  });
-
   useScrollReveal();
 
   useEffect(() => {
@@ -222,58 +206,20 @@ export default function HomeClient({
     };
   }, []);
 
-  // /chat is a heavy route, so a click on "Go" could sit there looking dead for
-  // a second or more while it loads — long enough for someone to press it
-  // again. Wrapping the push in a transition gives the button a real pending
-  // state that React clears on its own once the new route is ready, including
-  // when the visitor comes back to the homepage.
-  const submitSearch = () => {
-    if (searching) return;
-    const input = document.getElementById("srch");
-    const value = input ? input.value.trim() : "";
-    if (!value) return;
-    startSearch(() => {
-      router.push(chatHref(value, null));
-    });
-  };
-
-  // A trending link is a real link — it works without JavaScript, opens in a
-  // new tab, can be copied. A plain click behaves exactly like typing that
-  // search and pressing Go: the words land in the search box and the Go button
-  // shows it is working. It is still sent as a trending click (not a search of
-  // its own) so the row can't vote for itself; anything other than a plain
-  // click is left to the browser.
+  // A trending link is a real link: it works without JavaScript, opens in a
+  // new tab, can be copied. A plain click opens the chat with that search and
+  // shows the row as busy while /chat loads. It is still sent as a trending
+  // click (not a search of its own) so the row can't vote for itself; anything
+  // other than a plain click is left to the browser.
   const openTrendingSearch = (event, label) => {
     const plainClick =
       event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
     if (!plainClick) return;
     event.preventDefault();
     if (searching) return;
-    const input = document.getElementById("srch");
-    if (input) {
-      input.value = label;
-      autoResizeSearch(input);
-    }
-    setHasQuery(true);
     startSearch(() => {
       router.push(chatHref(label, CHAT_SOURCE.TRENDING));
     });
-  };
-
-  const handleSearchKey = (event) => {
-    if (event.key !== "Enter") return;
-    event.preventDefault();
-    submitSearch();
-  };
-
-  // Grows the box to fit what's typed instead of scrolling the start of a
-  // long query out of view — reset to "auto" first so it can shrink back
-  // down too, not just grow. Capped by max-height in CSS, past which it
-  // scrolls internally rather than growing indefinitely.
-  const autoResizeSearch = (el) => {
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
   };
 
   const openModal = (tab) => {
@@ -578,20 +524,6 @@ export default function HomeClient({
   // the server (lib/trendingSearches.js). The row hides itself until there is
   // something to show.
   const searchItems = trendingSearches.slice(0, TRENDING_SHOWN);
-  const goPending = searching;
-
-  const marqueeItems = trending
-    .slice(0, 6)
-    .map((topic) => {
-      if (!topic?.title) return null;
-      const totalVotes = (topic.votes_yes || 0) + (topic.votes_mid || 0) + (topic.votes_no || 0);
-      const activity = totalVotes
-        ? `${totalVotes.toLocaleString("en-US")} votes`
-        : `${(topic.likes || 0).toLocaleString("en-US")} likes`;
-      return `${topic.title} - ${activity}`;
-    })
-    .filter((label) => Boolean(label));
-  const marqueeLoop = marqueeItems.length ? [...marqueeItems, ...marqueeItems] : [];
 
   // The lead falls back to the first story so a set with no row marked "main"
   // still renders a lead card instead of leaving the tall left column empty.
@@ -628,51 +560,31 @@ export default function HomeClient({
     <>
       <SiteNav onShare={() => openModal("share")} />
 
-      {marqueeLoop.length > 0 ? (
-        <div className="marquee">
-          <div className="m-track">
-            {marqueeLoop.map((label, index) => (
-              <span className="m-item" key={`${label}-${index}`}>{label}</span>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
       <section className="hero" id="hero">
         <div className="hero-glow"></div>
         <h1 className="hero-heading">
-          Nepal ma sabai kura...
+          KastoChha?{" "}
+          <span className="hero-mark">Sodhnus, Khojnus</span>
           <br />
-          <img src="/kastochha-logo.svg" alt="KastoChha?" className="hero-logo" />
+          ani Vannus.
         </h1>
-        <p className="hero-sub">
-          From momo to movies, gadgets to gaadi. Real opinions, honest
-          experiences, and community answers.
+        <p className="hero-tagline">
+          <span>Momo dekhi mausam samma</span>, ani <span>gadi dekhi gadgets samma.</span>
         </p>
 
-        <div className="search-wrap">
-          <div className="search-inner">
-            <textarea
-              id="srch"
-              rows={1}
-              placeholder={searchPlaceholder}
-              autoComplete="off"
-              onKeyDown={handleSearchKey}
-              onInput={(event) => {
-                setHasQuery(event.currentTarget.value.trim().length > 0);
-                autoResizeSearch(event.currentTarget);
-              }}
-            />
-            <button
-              type="button"
-              className={`s-btn${goPending ? " searching" : ""}`}
-              onClick={submitSearch}
-              disabled={searching}
-              aria-busy={goPending}
-            >
-              {goPending ? "Searching..." : "Go"}
-            </button>
-          </div>
+        <div className="hero-actions">
+          <button type="button" className="hero-act ask" onClick={() => openModal("ask")}>
+            <b>Sodhnus</b>
+            <span>Ask a question</span>
+          </button>
+          <button type="button" className="hero-act find" onClick={() => router.push("/chat")}>
+            <b>Khojnus</b>
+            <span>Search and get answers</span>
+          </button>
+          <button type="button" className="hero-act tell" onClick={() => openModal("share")}>
+            <b>Vannus</b>
+            <span>Tell your experience</span>
+          </button>
         </div>
 
         {searchItems.length > 0 ? (
@@ -941,7 +853,7 @@ export default function HomeClient({
             ))}
           </div>
           <div className="foot-bottom">
-            <span>© 2026 KastoChha. Nepal&apos;s Curious Community Network.</span>
+            <span>© 2027 KastoChha. Nepal&apos;s Curious Community Network.</span>
           </div>
         </div>
       </footer>

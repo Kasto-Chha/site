@@ -35,9 +35,9 @@ test("trending shows the top three, labelled 'Trending now', with a small arrow 
   assert.doesNotMatch(css, /\.t-searches li:nth-child\(n\+4\)/);
 });
 
-test("a trending click fills the search box and uses the Go button's searching state", () => {
-  assert.match(home, /input\.value = label;/);
-  assert.match(home, /const goPending = searching;/);
+test("a trending click goes straight to chat (the hero has no search box any more)", () => {
+  assert.doesNotMatch(home, /input\.value = label;/);
+  assert.doesNotMatch(home, /goPending/);
   assert.doesNotMatch(home, /pendingSearch/);
   // Still sent as a trending click so the row can't vote for itself.
   assert.match(home, /chatHref\(label, CHAT_SOURCE\.TRENDING\)/);
