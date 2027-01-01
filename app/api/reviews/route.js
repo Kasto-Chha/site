@@ -7,6 +7,7 @@ import { topicSlug } from "../../../lib/slug";
 import { LIMITS, lengthError } from "../../../lib/validate";
 import { checkRateLimit, retryAfterSeconds } from "../../../lib/ratelimit";
 import { pingDiscussionIfIndexable } from "../../../lib/seo/indexnow";
+import { refreshHomeData } from "../../../lib/homeCache";
 import { publicPost } from "../../../lib/publicPosts";
 import { BODY_LIMITS, readJsonBody } from "../../../lib/requestBody";
 import { logDbError } from "../../../lib/dbError";
@@ -217,6 +218,8 @@ export async function POST(request) {
     // and only once the thread clears the indexation gate.
     await pingDiscussionIfIndexable(supabase, slug, ["/discussions", "/"]);
 
+    // A new post changes the homepage's threads, so show it on the next visit instead of in a minute.
+    refreshHomeData();
     return NextResponse.json({ review: publicPost(review, userId) });
   } catch (error) {
     console.error("POST /api/reviews failed:", error?.message || error);

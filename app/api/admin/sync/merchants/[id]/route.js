@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import { refreshHomeData } from "../../../../../../lib/homeCache";
 
 import { createServerSupabase } from "../../../../../../lib/supabase/server";
 import { syncAccess } from "../../../../../../lib/sync/access";
@@ -74,5 +75,7 @@ export async function PUT(request, { params }) {
 
   revalidatePath(`/discussions/${data.topic_slug}`);
   revalidatePath("/discussions");
+  // The business name and tag on the homepage's thread cards.
+  refreshHomeData();
   return NextResponse.json({ merchant: data });
 }

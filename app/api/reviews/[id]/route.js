@@ -8,6 +8,7 @@ import { LIMITS, lengthError } from "../../../../lib/validate";
 import { checkRateLimit, retryAfterSeconds } from "../../../../lib/ratelimit";
 import { BODY_LIMITS, readJsonBody } from "../../../../lib/requestBody";
 import { pingDiscussionIfIndexable } from "../../../../lib/seo/indexnow";
+import { refreshHomeData } from "../../../../lib/homeCache";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -103,6 +104,7 @@ export async function PATCH(request, { params }) {
   // An edited experience changes the thread page. Same gate as a new post.
   await pingDiscussionIfIndexable(supabase, data?.topic_slug);
 
+  refreshHomeData();
   return NextResponse.json({ review: publicPost(data, userId) });
 }
 
@@ -143,5 +145,6 @@ export async function DELETE(request, { params }) {
     // Best-effort cleanup; the experience is already gone.
   }
 
+  refreshHomeData();
   return NextResponse.json({ ok: true, id: review.id });
 }
