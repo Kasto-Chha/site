@@ -36,11 +36,11 @@ const METHODS = [
 // "KastoChha " prefix is already the heading of the card grid's section.
 //
 // The brand accounts carry the platform in their name because they share one
-// handle: Instagram and YouTube are both @kasto_chha, so two cards reading
+// handle: Instagram, TikTok and YouTube are all @kasto_chha, so cards reading
 // "KastoChha / @kasto_chha" would be indistinguishable. Looked up by label and
 // filtered on url, so removing or blanking either one in lib/channels.js drops
 // its card instead of breaking this page.
-const BRAND_CARDS = ["Instagram", "YouTube"]
+const BRAND_CARDS = ["Instagram", "Facebook", "TikTok", "YouTube"]
   .map((label) => SOCIALS.find((social) => social.label === label))
   .filter((social) => social?.url)
   .map((social) => ({ label: `KastoChha on ${social.label}`, href: social.url }));
