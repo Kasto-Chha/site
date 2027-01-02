@@ -173,7 +173,7 @@ export default async function DiscussionThreadPage({ params }) {
                 </p>
               </div>
               <a className="sec-all" href="/discussions">
-                All discussions -&gt;
+                All discussions ↗
               </a>
             </div>
           </div>
@@ -253,7 +253,7 @@ export default async function DiscussionThreadPage({ params }) {
               </p>
             </div>
             <a className="sec-all" href="/discussions">
-              All discussions -&gt;
+              All discussions ↗
             </a>
           </div>
         </div>

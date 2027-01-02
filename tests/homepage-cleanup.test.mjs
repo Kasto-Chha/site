@@ -28,17 +28,11 @@ test("nothing on the homepage or in the page description calls KastoChha a revie
   assert.doesNotMatch(layout, /review platform/i);
 });
 
-test("trending shows the top three, labelled 'Trending now', with a small arrow on each row", () => {
-  assert.match(home, /const TRENDING_SHOWN = 3;/);
-  assert.match(home, /trendingSearches\.slice\(0, TRENDING_SHOWN\)/);
-  assert.match(home, /Trending now/);
-  assert.doesNotMatch(css, /\.t-searches li:nth-child\(n\+4\)/);
-});
-
-test("a trending click fills the search box and uses the Go button's searching state", () => {
-  assert.match(home, /input\.value = label;/);
-  assert.match(home, /const goPending = searching;/);
+test("the hero has no 'Trending now' box, so the three buttons are the only thing to tap", () => {
+  assert.doesNotMatch(home, /Trending now/);
+  assert.doesNotMatch(home, /t-searches/);
+  assert.doesNotMatch(home, /openTrendingSearch/);
+  assert.doesNotMatch(home, /input\.value = label;/);
+  assert.doesNotMatch(home, /goPending/);
   assert.doesNotMatch(home, /pendingSearch/);
-  // Still sent as a trending click so the row can't vote for itself.
-  assert.match(home, /chatHref\(label, CHAT_SOURCE\.TRENDING\)/);
 });

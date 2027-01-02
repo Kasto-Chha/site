@@ -12,7 +12,6 @@ import QuestionsWall from "./components/QuestionsWall";
 import ReelsRail from "./components/ReelsRail";
 import ShareRow from "./components/ShareRow";
 import useScrollReveal from "./components/useScrollReveal";
-import useTypedPlaceholder from "./components/useTypedPlaceholder";
 import useRequireSignIn from "./components/useRequireSignIn";
 import TopicSuggest from "./components/TopicSuggest";
 import {
@@ -20,28 +19,12 @@ import {
   IconBriefcase,
   IconCheck,
   IconChat,
-  IconHome,
-  IconTrend
+  IconHome
 } from "./components/icons";
 import { CATEGORY_LABELS, categoryLabel } from "../lib/categories";
 import { topicSlug } from "../lib/slug";
 import { SOCIALS, liveLinks, youtubeChannelUrl } from "../lib/channels";
 import { storyHref } from "../lib/featured";
-import { CHAT_SOURCE, chatHref } from "../lib/chatTopics";
-
-// Typed one at a time into the hero search bar, so the first thing a visitor
-// sees is the shape of a real query. Module scope keeps the array identity
-// stable across renders.
-const SEARCH_EXAMPLES = ["iPhone 17", "BYD ko Atto 3", "MacBook Air M5"];
-
-// The homepage card shows the top three, on a phone and on a laptop alike.
-const TRENDING_SHOWN = 3;
-
-// A trending search longer than this is likely to be cut short on screen (the
-// CSS truncates by width, so this is an estimate), and gets a tooltip carrying
-// the whole thing. Shorter ones are already fully visible, and a tooltip that
-// only repeats the text is noise — to a screen reader, literally.
-const SEARCH_TOOLTIP_FROM = 26;
 
 // Maps the modal's verdict keys onto the canonical labels the reviews/Experience
 // feed groups and colours by.
@@ -100,7 +83,7 @@ function ModalError({ message, signIn, onSignIn }) {
         // and lose the draft the message just promised to keep. Clerk opens on
         // top instead, then the post is submitted automatically.
         <button type="button" className="modal-error-link" onClick={onSignIn}>
-          Sign in -&gt;
+          Sign in ↗
         </button>
       ) : null}
     </div>
@@ -148,7 +131,6 @@ export default function HomeClient({
   stats = [],
   reels = [],
   questions = [],
-  trendingSearches = [],
   trendingVotes = {},
   battleVotes = {},
   businesses = {}
@@ -159,8 +141,8 @@ export default function HomeClient({
   // label, and reading state inside the handler would see a stale value.
   const busyRef = useRef(false);
   const router = useRouter();
-  // True while /chat loads after a search was sent, from the box or from a
-  // trending link. Drives the Go button's pending state and dims the rows.
+  // True while /chat loads after a trending search was clicked. Dims the rows
+  // so a second click can't start a second search.
   const [searching, startSearch] = useTransition();
   const [busy, setBusy] = useState(false);
   const [modalError, setModalError] = useState("");
@@ -194,16 +176,6 @@ export default function HomeClient({
       calcProg();
     }
   });
-  // Stop the typing animation the moment there's something in the box — the
-  // placeholder is hidden then, so there is nothing left to animate.
-  const [hasQuery, setHasQuery] = useState(false);
-
-  const searchPlaceholder = useTypedPlaceholder(SEARCH_EXAMPLES, {
-    prefix: "Type ",
-    suffix: " and find out KastoChha",
-    paused: hasQuery
-  });
-
   useScrollReveal();
 
   useEffect(() => {
@@ -222,58 +194,15 @@ export default function HomeClient({
     };
   }, []);
 
-  // /chat is a heavy route, so a click on "Go" could sit there looking dead for
-  // a second or more while it loads — long enough for someone to press it
-  // again. Wrapping the push in a transition gives the button a real pending
-  // state that React clears on its own once the new route is ready, including
-  // when the visitor comes back to the homepage.
-  const submitSearch = () => {
-    if (searching) return;
-    const input = document.getElementById("srch");
-    const value = input ? input.value.trim() : "";
-    if (!value) return;
-    startSearch(() => {
-      router.push(chatHref(value, null));
-    });
-  };
-
-  // A trending link is a real link — it works without JavaScript, opens in a
-  // new tab, can be copied. A plain click behaves exactly like typing that
-  // search and pressing Go: the words land in the search box and the Go button
-  // shows it is working. It is still sent as a trending click (not a search of
-  // its own) so the row can't vote for itself; anything other than a plain
-  // click is left to the browser.
-  const openTrendingSearch = (event, label) => {
-    const plainClick =
-      event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-    if (!plainClick) return;
-    event.preventDefault();
-    if (searching) return;
-    const input = document.getElementById("srch");
-    if (input) {
-      input.value = label;
-      autoResizeSearch(input);
-    }
-    setHasQuery(true);
-    startSearch(() => {
-      router.push(chatHref(label, CHAT_SOURCE.TRENDING));
-    });
-  };
-
-  const handleSearchKey = (event) => {
-    if (event.key !== "Enter") return;
-    event.preventDefault();
-    submitSearch();
-  };
-
-  // Grows the box to fit what's typed instead of scrolling the start of a
-  // long query out of view — reset to "auto" first so it can shrink back
-  // down too, not just grow. Capped by max-height in CSS, past which it
-  // scrolls internally rather than growing indefinitely.
-  const autoResizeSearch = (el) => {
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
+  // A trending link is a real link: it works without JavaScript, opens in a
+  // new tab, can be copied. A plain click opens the chat with that search and
+  // shows the row as busy while /chat loads. It is still sent as a trending
+  // click (not a search of its own) so the row can't vote for itself; anything
+  // other than a plain click is left to the browser.
+  // Start fetching the chat page as soon as a finger or mouse gets near
+  // Khojnus, so it opens faster when the tap lands.
+  const prefetchChat = () => {
+    router.prefetch("/chat");
   };
 
   const openModal = (tab) => {
@@ -574,25 +503,6 @@ export default function HomeClient({
     switchMTab(activeTabRef.current);
   };
 
-  // What people have actually been asking the assistant — chosen and ordered on
-  // the server (lib/trendingSearches.js). The row hides itself until there is
-  // something to show.
-  const searchItems = trendingSearches.slice(0, TRENDING_SHOWN);
-  const goPending = searching;
-
-  const marqueeItems = trending
-    .slice(0, 6)
-    .map((topic) => {
-      if (!topic?.title) return null;
-      const totalVotes = (topic.votes_yes || 0) + (topic.votes_mid || 0) + (topic.votes_no || 0);
-      const activity = totalVotes
-        ? `${totalVotes.toLocaleString("en-US")} votes`
-        : `${(topic.likes || 0).toLocaleString("en-US")} likes`;
-      return `${topic.title} - ${activity}`;
-    })
-    .filter((label) => Boolean(label));
-  const marqueeLoop = marqueeItems.length ? [...marqueeItems, ...marqueeItems] : [];
-
   // The lead falls back to the first story so a set with no row marked "main"
   // still renders a lead card instead of leaving the tall left column empty.
   // Sides are "everything except the lead", so a story marked "main" twice
@@ -628,87 +538,41 @@ export default function HomeClient({
     <>
       <SiteNav onShare={() => openModal("share")} />
 
-      {marqueeLoop.length > 0 ? (
-        <div className="marquee">
-          <div className="m-track">
-            {marqueeLoop.map((label, index) => (
-              <span className="m-item" key={`${label}-${index}`}>{label}</span>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
       <section className="hero" id="hero">
         <div className="hero-glow"></div>
         <h1 className="hero-heading">
-          Nepal ma sabai kura...
+          KastoChha?{" "}
+          <span className="hero-mark">Sodhnus,</span>
           <br />
-          <img src="/kastochha-logo.svg" alt="KastoChha?" className="hero-logo" />
+          <span className="hero-mark">Khojnus</span> ani <span className="hero-mark hero-mark-green">Vannus.</span>
         </h1>
-        <p className="hero-sub">
-          From momo to movies, gadgets to gaadi. Real opinions, honest
-          experiences, and community answers.
+        <p className="hero-tagline">
+          <span>Momo dekhi Mausam samma</span>, ani <span>Gaadi dekhi Gadgets samma.</span>
         </p>
 
-        <div className="search-wrap">
-          <div className="search-inner">
-            <textarea
-              id="srch"
-              rows={1}
-              placeholder={searchPlaceholder}
-              autoComplete="off"
-              onKeyDown={handleSearchKey}
-              onInput={(event) => {
-                setHasQuery(event.currentTarget.value.trim().length > 0);
-                autoResizeSearch(event.currentTarget);
-              }}
-            />
-            <button
-              type="button"
-              className={`s-btn${goPending ? " searching" : ""}`}
-              onClick={submitSearch}
-              disabled={searching}
-              aria-busy={goPending}
-            >
-              {goPending ? "Searching..." : "Go"}
-            </button>
-          </div>
+        <div className="hero-actions">
+          <button type="button" className="hero-act ask" onClick={() => openModal("ask")}>
+            <b>Sodhnus</b>
+            <span>Ask a question</span>
+          </button>
+          <button
+            type="button"
+            className={`hero-act find${searching ? " is-opening" : ""}`}
+            disabled={searching}
+            onPointerEnter={prefetchChat}
+            onFocus={prefetchChat}
+            onTouchStart={prefetchChat}
+            onClick={() => startSearch(() => router.push("/chat"))}
+          >
+            <b>Khojnus</b>
+            <span>Search and get answers</span>
+          </button>
+          <button type="button" className="hero-act tell" onClick={() => openModal("share")}>
+            <b>Vannus</b>
+            <span>Tell your experience</span>
+          </button>
         </div>
 
-        {searchItems.length > 0 ? (
-          // Not a <nav>: the stylesheet pins every nav element to the top of
-          // the page as the site header.
-          <div className="t-searches" role="group" aria-labelledby="t-searches-label">
-            <p className="t-searches-label" id="t-searches-label">
-              <IconTrend className="icon" />
-              Trending now
-            </p>
-            {/* An ordered list because the order is the information. The
-                explicit role keeps it a list for VoiceOver, which drops list
-                semantics once list-style is none; the visible number is then
-                hidden from screen readers so the position isn't read twice. */}
-            <ol role="list">
-              {searchItems.map((label, index) => {
-                return (
-                  <li key={label}>
-                    <a
-                      href={chatHref(label, CHAT_SOURCE.TRENDING)}
-                      aria-disabled={searching || undefined}
-                      title={label.length > SEARCH_TOOLTIP_FROM ? label : undefined}
-                      onClick={(event) => openTrendingSearch(event, label)}
-                    >
-                      <span className="t-rank" aria-hidden="true">{index + 1}</span>
-                      <span className="t-label">{label}</span>
-                      <svg className="t-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-                        <path d="M7 17 17 7M8 7h9v9" />
-                      </svg>
-                    </a>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        ) : null}
       </section>
 
       <section className="section" id="trending">
@@ -721,7 +585,7 @@ export default function HomeClient({
               <h2 className="sec-title">Trending <em>KastoChha</em></h2>
               <p className="sec-sub">Hot topics, debates, and questions Nepalis are talking about, updated live as the community votes.</p>
             </div>
-            <a href="/trending" className="sec-all">View all -&gt;</a>
+            <a href="/trending" className="sec-all">View all ↗</a>
           </div>
 
           <TrendingCards topics={trending} myVotes={trendingVotes} />
@@ -738,7 +602,7 @@ export default function HomeClient({
               <h2 className="sec-title">KastoChha <em>Discussions</em></h2>
               <p className="sec-sub">Real reviews, honest opinions, and experiences from Nepalis on everything that matters in everyday life.</p>
             </div>
-            <a href="/discussions" className="sec-all">All discussions -&gt;</a>
+            <a href="/discussions" className="sec-all">All discussions ↗</a>
           </div>
 
           <DiscussionsGrid reviews={reviews} limit={6} businesses={businesses} />
@@ -760,7 +624,7 @@ export default function HomeClient({
                 </p>
               </div>
               <button type="button" className="sec-all" onClick={() => openModal("ask")}>
-                Ask a question -&gt;
+                Ask a question ↗
               </button>
             </div>
 
@@ -787,12 +651,12 @@ export default function HomeClient({
             <div className="join-card ask" onClick={() => openModal("ask")}>
               <div className="join-heading">Ask a KastoChha</div>
               <div className="join-desc">Ask anything about Nepal and get real answers, honest reviews, and community opinions from thousands of Nepalis.</div>
-              <span className="join-go">Ask Now -&gt;</span>
+              <span className="join-go">Ask Now ↗</span>
             </div>
             <div className="join-card share" onClick={() => openModal("share")}>
               <div className="join-heading">Share Your Experience</div>
               <div className="join-desc">Help others make smarter decisions with your honest review, real experience, or opinion — about anything in Nepal.</div>
-              <span className="join-go">Share Now -&gt;</span>
+              <span className="join-go">Share Now ↗</span>
             </div>
           </div>
 
@@ -819,7 +683,7 @@ export default function HomeClient({
               <h2 className="sec-title">KastoChha <em>Battle</em></h2>
               <p className="sec-sub">Vote on head-to-head battles: phones, cars, matches, and more, decided by real Nepali votes.</p>
             </div>
-            <a href="/battle" className="sec-all">All battles -&gt;</a>
+            <a href="/battle" className="sec-all">All battles ↗</a>
           </div>
 
           <BattleSplit battles={battles} myVotes={battleVotes} />
@@ -836,7 +700,7 @@ export default function HomeClient({
               <h2 className="sec-title">KastoChha <em>Reels</em></h2>
               <p className="sec-sub">Watch real reviews and reactions across our niche channels, from tech to travel.</p>
             </div>
-            <a href={youtubeChannelUrl()} target="_blank" rel="noopener noreferrer" className="sec-all">Follow us on YouTube -&gt;</a>
+            <a href={youtubeChannelUrl()} target="_blank" rel="noopener noreferrer" className="sec-all">Follow us on YouTube ↗</a>
           </div>
 
           <ReelsRail reels={reels} />
@@ -854,7 +718,7 @@ export default function HomeClient({
                 <h2 className="sec-title">Featured <em>KastoChha</em></h2>
                 <p className="sec-sub">Curated Reviews and In-Depth Editorial Opinions. Deep dives into the trends shaping everyday life in Nepal, grounded in real community insights.</p>
               </div>
-              <a href="/featured" className="sec-all">Front page -&gt;</a>
+              <a href="/featured" className="sec-all">Front page ↗</a>
             </div>
 
             <div className={`feat-grid feat-grid-${featCount} bento-grid fi`}>
@@ -878,7 +742,7 @@ export default function HomeClient({
                     ) : null}
                     {/* Always offer a way in: a story with no link_url still has
                         its own permalink. */}
-                    <a href={storyHref(featuredMain)} className="fc-read">Read full story -&gt;</a>
+                    <a href={storyHref(featuredMain)} className="fc-read">Read full story ↗</a>
                     <ShareRow text={featuredMain.title} url={`/featured/${featuredMain.id}`} label="Share" />
                   </div>
                 </div>
@@ -901,7 +765,7 @@ export default function HomeClient({
                         {story.description ? (
                           <div className="fc-desc">{story.description}</div>
                         ) : null}
-                        <a href={storyHref(story)} className="fc-read">Read -&gt;</a>
+                        <a href={storyHref(story)} className="fc-read">Read ↗</a>
                         <ShareRow text={story.title} url={`/featured/${story.slug || story.id}`} label="Share" />
                       </div>
                     </div>
@@ -940,8 +804,81 @@ export default function HomeClient({
               </div>
             ))}
           </div>
+          <svg className="foot-sketch" viewBox="0 0 1200 212" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+            <defs>
+              {/* A little wobble so the lines read as pencil, not ruler */}
+              <filter id="kc-wobble-a" x="-2%" y="-5%" width="104%" height="110%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="4" result="n" />
+                <feDisplacementMap in="SourceGraphic" in2="n" scale="6" />
+              </filter>
+              <filter id="kc-wobble-b" x="-2%" y="-5%" width="104%" height="110%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="11" result="n" />
+                <feDisplacementMap in="SourceGraphic" in2="n" scale="7" />
+              </filter>
+              <g id="kc-scene">
+                {/* ground */}
+                <path d="M10 188C200 184 400 192 600 187S1000 190 1190 186" />
+                {/* momo plate, steam */}
+                <ellipse cx="120" cy="180" rx="84" ry="9" />
+                <path d="M62 174C62 152 80 142 95 142C110 142 128 152 128 174Z" />
+                <path d="M78 150L80 162M88 146L90 160M98 145L99 160M108 147L108 161" />
+                <path d="M128 176C128 158 140 150 152 150C164 150 176 158 176 176Z" />
+                <path d="M90 128C84 118 96 112 90 100M108 126C102 116 114 110 108 98M152 138C146 128 158 122 152 112" />
+                <path d="M70 170l8-6M78 172l8-6M86 172l8-6" />
+                {/* mountains, sun, clouds, rain */}
+                <path d="M230 188L320 70L350 110L380 84L470 188" />
+                <path d="M298 100L310 92L320 104L332 94L342 106" />
+                <path d="M430 188L500 104L570 188" />
+                <path d="M340 118l-16 22M352 126l-18 26M364 136l-18 26M376 146l-18 28M388 158l-16 24" />
+                <path d="M506 124l-14 20M516 136l-16 22M526 148l-16 22" />
+                <circle cx="560" cy="52" r="22" />
+                <path d="M560 16v-8M596 52h8M524 52h-8M586 26l6-6M534 26l-6-6" />
+                <path d="M236 62c-14 0-20-12-12-22 4-14 22-16 30-6 6-12 28-10 30 6 14 0 16 22 0 22Z" />
+                <path d="M384 48c-12 0-16-10-10-18 4-12 18-14 25-5 5-10 23-8 24 5 12 0 13 18 0 18Z" />
+                <path d="M392 74l-4 10M406 74l-4 10M420 74l-4 10" />
+                {/* car and motorbike */}
+                <path d="M610 188V166L630 160L654 132H730L756 160L786 168V188" />
+                <path d="M660 136L648 160H696V136ZM704 136V160H748L728 136Z" />
+                <circle cx="650" cy="188" r="16" />
+                <circle cx="748" cy="188" r="16" />
+                <circle cx="832" cy="184" r="16" />
+                <circle cx="890" cy="184" r="16" />
+                <path d="M832 184L852 156H874L890 184M852 156L846 146H860M874 156L870 140H884" />
+                <path d="M620 176l10-6M632 178l10-6" />
+                {/* phone, laptop, headphones */}
+                <rect x="930" y="130" width="34" height="58" rx="6" />
+                <path d="M937 141h20" />
+                <circle cx="947" cy="180" r="2" />
+                <rect x="992" y="120" width="90" height="56" rx="4" />
+                <path d="M976 184H1098L1090 176H984ZM1020 150h34" />
+                <path d="M1112 170C1112 130 1168 130 1168 170" />
+                <rect x="1106" y="164" width="12" height="22" rx="5" />
+                <rect x="1162" y="164" width="12" height="22" rx="5" />
+              </g>
+            </defs>
+            {/* soft colour washes, slightly off the lines like watercolour */}
+            <g stroke="none" filter="url(#kc-wobble-b)" transform="translate(5 4)" opacity="0.85">
+              <path d="M62 174C62 152 80 142 95 142C110 142 128 152 128 174Z" fill="#FFF1B8" />
+              <path d="M128 176C128 158 140 150 152 150C164 150 176 158 176 176Z" fill="#FFF1B8" />
+              <path d="M230 188L320 70L350 110L380 84L470 188Z" fill="#E1D3FA" />
+              <path d="M430 188L500 104L570 188Z" fill="#DDF5B0" />
+              <circle cx="560" cy="52" r="22" fill="#FFF1B8" />
+              <path d="M610 188V166L630 160L654 132H730L756 160L786 168V188Z" fill="#F7B6E4" />
+              <rect x="930" y="130" width="34" height="58" rx="6" fill="#DDF5B0" />
+              <rect x="992" y="120" width="90" height="56" rx="4" fill="#E1D3FA" />
+              <rect x="1106" y="164" width="12" height="22" rx="5" fill="#F7B6E4" />
+              <rect x="1162" y="164" width="12" height="22" rx="5" fill="#F7B6E4" />
+            </g>
+            {/* the drawing itself, drawn twice with different wobble for a sketchy double line */}
+            <g filter="url(#kc-wobble-a)" strokeWidth="2.6">
+              <use href="#kc-scene" />
+            </g>
+            <g filter="url(#kc-wobble-b)" strokeWidth="1.3" opacity="0.6" transform="translate(1.5 1.2)">
+              <use href="#kc-scene" />
+            </g>
+          </svg>
           <div className="foot-bottom">
-            <span>© 2026 KastoChha. Nepal&apos;s Curious Community Network.</span>
+            <span>© 2027 KastoChha. Nepal&apos;s Curious Community Network.</span>
           </div>
         </div>
       </footer>
@@ -963,16 +900,22 @@ export default function HomeClient({
             </div>
             <div className="fg">
               <div className="flbl"><span className="fstep">1</span>Topic</div>
-              <input
-                className="finp"
+              <textarea
+                className="fta fta-topic"
                 id="sh-topic"
-                type="text"
-                placeholder="e.g. delivery experience"
+                rows={2}
+                placeholder="Tapai k ko barema experience share garna chahaunuhunchha"
+                onKeyDown={(event) => {
+                  // A topic is one sentence: Enter must not add a new line
+                  if (event.key === "Enter") event.preventDefault();
+                }}
                 onInput={(event) => {
-                  setShareTopic(event.target.value);
+                  const el = event.target;
+                  if (el.value.includes("\n")) el.value = el.value.replace(/\s*\n+\s*/g, " ");
+                  setShareTopic(el.value);
                   calcProg();
                 }}
-              />
+              ></textarea>
               <TopicSuggest
                 value={shareTopic}
                 onExactMatch={setJoiningThread}
@@ -1081,7 +1024,7 @@ export default function HomeClient({
               <textarea
                 className="fta"
                 id="ask-q"
-                placeholder="e.g. BYD ko battery kati barsa tikchha?"
+                placeholder="BYD ko market ma resale value?"
                 onInput={(event) => setAskTopic(event.target.value)}
               ></textarea>
               <TopicSuggest

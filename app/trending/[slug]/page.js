@@ -96,7 +96,7 @@ export default async function TrendingPermalink({ params }) {
               ) : null}
             </div>
             <a className="sec-all" href="/trending">
-              All trending -&gt;
+              All trending ↗
             </a>
           </div>
         </div>
